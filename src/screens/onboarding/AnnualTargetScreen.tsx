@@ -179,7 +179,7 @@ export const AnnualTargetScreen: React.FC<Props> = ({ navigation }) => {
 
   const targetValue = selectedTarget === 'custom' ? parseInt(customTarget) : selectedTarget;
   const periodValue = selectedPeriod === 'custom' ? parseInt(customPeriod) : selectedPeriod;
-  const isValid = targetValue && targetValue > 0 && periodValue && periodValue > 0;
+  const isValid = !!(targetValue && targetValue > 0 && periodValue && periodValue > 0);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -422,7 +422,7 @@ export const AnnualTargetScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         {/* Summary */}
-        {isValid && (
+        {isValid ? (
           <Animated.View 
             style={[
               styles.summaryContainer,
@@ -447,7 +447,7 @@ export const AnnualTargetScreen: React.FC<Props> = ({ navigation }) => {
               </Text>
             </PremiumCard>
           </Animated.View>
-        )}
+        ) : null}
       </ScrollView>
 
       <Animated.View 

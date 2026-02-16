@@ -448,12 +448,12 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
             {/* Cycle Filter Pills - only shown when multi-cycle is enabled */}
             {multiCycleEnabled && cycles.length > 0 && (
               <View style={styles.cycleFilter}>
-                <Text style={styles.cycleFilterLabel}>Cycle:</Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.cycleScrollContent}
                 >
+                  <Text style={styles.cycleFilterInlineLabel}>Cycle:</Text>
                   {/* "All" pill */}
                   <TouchableOpacity
                     style={[
@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: theme.spacing[4],
-    paddingTop: theme.spacing[2],
+    paddingTop: theme.spacing[1],
   },
 
   // Controls wrapper for sticky positioning
@@ -596,31 +596,26 @@ const styles = StyleSheet.create({
 
   // Controls - Search + Stats card
   controls: {
-    paddingHorizontal: theme.spacing[4],
-    paddingTop: theme.spacing[3],
-    paddingBottom: theme.spacing[4],
-    gap: theme.spacing[3],
+    paddingHorizontal: theme.spacing[3],
+    paddingTop: theme.spacing[2],
+    paddingBottom: theme.spacing[2],
+    gap: theme.spacing[1],
     backgroundColor: theme.colors.surface,
     borderRadius: theme.borderRadius.lg,
     marginHorizontal: theme.spacing[1],
-    marginBottom: theme.spacing[3],
+    marginBottom: theme.spacing[2],
     ...theme.shadows.card,
   },
   searchInput: {
-    marginBottom: theme.spacing[2],
+    marginBottom: 0,
   },
 
   // Stats bar - prominent with primary blue
   statsCard: {
-    paddingVertical: theme.spacing[3],
-    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[1],
+    paddingHorizontal: theme.spacing[3],
     backgroundColor: theme.colors.primary,
     borderRadius: theme.borderRadius.base,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
   statsRow: {
     flexDirection: 'row',
@@ -630,13 +625,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statValue: {
-    fontSize: theme.typography.fontSize.base,
+    fontSize: theme.typography.fontSize.sm,
     fontWeight: theme.typography.fontWeight.bold,
     color: '#FFFFFF',
-    marginBottom: 2,
+    marginBottom: 0,
   },
   statLabel: {
-    fontSize: theme.typography.fontSize.xs,
+    fontSize: theme.typography.fontSize.micro,
     color: 'rgba(255, 255, 255, 0.85)',
     textAlign: 'center',
   },
@@ -645,21 +640,21 @@ const styles = StyleSheet.create({
   yearFilter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing[3],
+    gap: theme.spacing[2],
   },
   yearFilterLabel: {
-    fontSize: theme.typography.fontSize.sm,
+    fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.medium,
     color: theme.colors.text.primary,
   },
   yearButtons: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing[2],
+    flexWrap: 'nowrap',
+    gap: theme.spacing[1],
   },
   yearButton: {
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[1],
+    paddingHorizontal: theme.spacing[2],
+    paddingVertical: 2,
     borderRadius: theme.borderRadius.full,
     backgroundColor: theme.colors.gray.light,
     borderWidth: 1,
@@ -670,7 +665,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primary,
   },
   yearButtonText: {
-    fontSize: theme.typography.fontSize.sm,
+    fontSize: theme.typography.fontSize.xs,
     color: theme.colors.text.secondary,
     fontWeight: theme.typography.fontWeight.medium,
   },
@@ -680,35 +675,42 @@ const styles = StyleSheet.create({
 
   // Cycle Filter
   cycleFilter: {
-    marginTop: theme.spacing[2],
+    marginTop: 0,
   },
   cycleFilterLabel: {
-    fontSize: theme.typography.fontSize.sm,
+    fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.medium,
     color: theme.colors.text.primary,
-    marginBottom: theme.spacing[2],
+    marginBottom: theme.spacing[1],
+  },
+  cycleFilterInlineLabel: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.text.primary,
+    alignSelf: 'center',
+    marginRight: theme.spacing[1],
   },
   cycleScrollContent: {
-    paddingRight: theme.spacing[4],
+    paddingRight: theme.spacing[2],
   },
   cyclePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
+    paddingHorizontal: theme.spacing[2],
+    paddingVertical: 2,
     borderRadius: theme.borderRadius.full,
     backgroundColor: theme.colors.gray.light,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
-    marginRight: theme.spacing[2],
-    minHeight: 32,
+    marginRight: theme.spacing[1],
+    minHeight: 26,
   },
   cyclePillActive: {
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,
   },
   cyclePillText: {
-    fontSize: theme.typography.fontSize.sm,
+    fontSize: theme.typography.fontSize.xs,
     color: theme.colors.text.secondary,
     fontWeight: theme.typography.fontWeight.medium,
   },

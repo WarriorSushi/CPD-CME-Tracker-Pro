@@ -1,9 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { Card } from '../common/Card';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme, withAlpha } from '../../constants/theme';
 import { TrackingCycle } from '../../types';
+import { MainTabParamList } from '../../types/navigation';
+
+type NavigationProp = StackNavigationProp<MainTabParamList>;
 
 interface CycleSummarySectionProps {
   cycles: Array<TrackingCycle & { completedCredits: number }>;
@@ -16,15 +21,17 @@ export const CycleSummarySection: React.FC<CycleSummarySectionProps> = ({
   cycles,
   onCyclePress,
 }) => {
+  const navigation = useNavigation<NavigationProp>();
+
   if (!cycles || cycles.length === 0) {
     return (
       <View style={styles.container}>
         <Card variant="elevated">
           <View style={styles.header}>
-            <Text style={styles.title}>Tracking Cycles</Text>
+            <Text style={styles.title}>Tracking Goals</Text>
           </View>
           <Text style={styles.emptyText}>
-            No cycles yet - Add one in Settings
+            No tracking goals yet — Add one in Settings
           </Text>
         </Card>
       </View>
@@ -64,7 +71,7 @@ export const CycleSummarySection: React.FC<CycleSummarySectionProps> = ({
     <View style={styles.container}>
       <Card variant="elevated">
         <View style={styles.header}>
-          <Text style={styles.title}>Tracking Cycles</Text>
+          <Text style={styles.title}>Tracking Goals</Text>
           <TouchableOpacity
             onPress={handleManage}
             style={styles.manageButton}
@@ -107,6 +114,17 @@ export const CycleSummarySection: React.FC<CycleSummarySectionProps> = ({
                       </Text>
                     </View>
                   )}
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('AddCME')}
+                    style={[
+                      styles.addEntryButton,
+                      { backgroundColor: cycle.color || theme.colors.primary },
+                    ]}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                  >
+                    <Text style={styles.addEntryButtonText}>+</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -227,6 +245,27 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.warning,
+  },
+  addEntryButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 28,
+    minHeight: 28,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  addEntryButtonText: {
+    fontSize: 18,
+    fontWeight: theme.typography.fontWeight.bold,
+    lineHeight: 20,
+    textAlign: 'center',
+    color: theme.colors.white,
   },
   progressBarContainer: {
     height: 4,

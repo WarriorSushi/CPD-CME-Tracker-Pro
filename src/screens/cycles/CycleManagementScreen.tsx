@@ -162,7 +162,7 @@ export const CycleManagementScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <StandardHeader title="Tracking Cycles" onBackPress={() => navigation.goBack()} />
+      <StandardHeader title="Tracking Goals" onBackPress={() => navigation.goBack()} />
 
       <ScrollView
         style={styles.scrollView}

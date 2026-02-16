@@ -497,68 +497,46 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
           },
         ]}
       >
-        {/* Subtitle */}
-        <View style={styles.subtitleSection}>
-          <Text style={styles.subtitle}>Store and manage your certificates securely</Text>
-        </View>
-
-        {/* Upload Actions Section */}
+        {/* Compact Upload Bar */}
         <Card style={styles.uploadSection}>
-          <Text style={styles.uploadSectionTitle}>Add Certificate</Text>
-          <View style={styles.uploadButtonsRow}>
-            <TouchableOpacity
-              style={styles.uploadButton}
-              onPress={handleCameraPress}
-              disabled={isScanning}
-              accessibilityRole="button"
-              accessibilityLabel="Take photo of certificate"
-              accessibilityState={{ disabled: isScanning, busy: isScanning }}
-              activeOpacity={0.7}
-            >
-              <View style={styles.uploadButtonIconWrap}>
-                <SvgIcon name="camera" size={20} color={theme.colors.primary} />
-              </View>
-              <Text style={styles.uploadButtonLabel}>Camera</Text>
-              {isScanning && <LoadingSpinner size={14} />}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.uploadButton}
-              onPress={handleGalleryPress}
-              disabled={isScanning}
-              accessibilityRole="button"
-              accessibilityLabel="Choose certificate from gallery"
-              accessibilityState={{ disabled: isScanning }}
-              activeOpacity={0.7}
-            >
-              <View style={styles.uploadButtonIconWrap}>
-                <SvgIcon name="gallery" size={20} color={theme.colors.primary} />
-              </View>
-              <Text style={styles.uploadButtonLabel}>Gallery</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.uploadButton}
-              onPress={handleUploadCertificate}
-              disabled={isUploading}
-              accessibilityRole="button"
-              accessibilityLabel="Upload certificate from files"
-              accessibilityState={{ disabled: isUploading, busy: isUploading }}
-              activeOpacity={0.7}
-            >
-              <View style={styles.uploadButtonIconWrap}>
-                <SvgIcon name="files" size={20} color={theme.colors.primary} />
-              </View>
-              <Text style={styles.uploadButtonLabel}>Files</Text>
-              {isUploading && <LoadingSpinner size={14} />}
-            </TouchableOpacity>
-          </View>
-
-          {/* Stats line */}
-          <View style={styles.statsRow}>
+          <View style={styles.uploadTopRow}>
             <Text style={styles.statsText}>
-              {certificates?.length || 0} certificate{(certificates?.length || 0) !== 1 ? 's' : ''} — {((certificates || []).reduce((sum, cert) => sum + cert.fileSize, 0) / 1024 / 1024).toFixed(1)}MB used
+              {certificates?.length || 0} cert{(certificates?.length || 0) !== 1 ? 's' : ''} · {((certificates || []).reduce((sum, cert) => sum + cert.fileSize, 0) / 1024 / 1024).toFixed(1)}MB
             </Text>
+            <View style={styles.uploadButtonsRow}>
+              <TouchableOpacity
+                style={styles.uploadButton}
+                onPress={handleCameraPress}
+                disabled={isScanning}
+                accessibilityRole="button"
+                accessibilityLabel="Take photo of certificate"
+                activeOpacity={0.7}
+              >
+                <SvgIcon name="camera" size={18} color={theme.colors.primary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.uploadButton}
+                onPress={handleGalleryPress}
+                disabled={isScanning}
+                accessibilityRole="button"
+                accessibilityLabel="Choose certificate from gallery"
+                activeOpacity={0.7}
+              >
+                <SvgIcon name="gallery" size={18} color={theme.colors.primary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.uploadButton}
+                onPress={handleUploadCertificate}
+                disabled={isUploading}
+                accessibilityRole="button"
+                accessibilityLabel="Upload certificate from files"
+                activeOpacity={0.7}
+              >
+                <SvgIcon name="files" size={18} color={theme.colors.primary} />
+              </TouchableOpacity>
+            </View>
           </View>
         </Card>
 
@@ -604,69 +582,35 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  // Subtitle
-  subtitleSection: {
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[3],
-  },
-  subtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-  },
-
   // Upload Section
   uploadSection: {
     marginHorizontal: theme.spacing[4],
-    marginBottom: theme.spacing[3],
-    padding: theme.spacing[4],
+    marginTop: theme.spacing[2],
+    marginBottom: theme.spacing[2],
+    paddingVertical: theme.spacing[2],
+    paddingHorizontal: theme.spacing[3],
   },
-  uploadSectionTitle: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text.primary,
-    textAlign: 'center',
-    marginBottom: theme.spacing[3],
+  uploadTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   uploadButtonsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    gap: theme.spacing[3],
-    marginBottom: theme.spacing[3],
+    gap: theme.spacing[1],
   },
   uploadButton: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: theme.spacing[3],
-    paddingHorizontal: theme.spacing[2],
-    borderRadius: theme.borderRadius.base, // 8px
-    backgroundColor: theme.colors.sectionBg,
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-  },
-  uploadButtonIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: withAlpha(theme.colors.primary, '18'),
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: withAlpha(theme.colors.primary, '12'),
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: theme.spacing[2],
-  },
-  uploadButtonLabel: {
-    fontSize: theme.typography.fontSize.xs, // 12px minimum
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text.primary,
-    textAlign: 'center',
-  },
-  statsRow: {
-    alignItems: 'flex-end',
   },
   statsText: {
-    fontSize: theme.typography.fontSize.micro, // 10px
+    fontSize: theme.typography.fontSize.xs,
     color: theme.colors.text.secondary,
     fontWeight: theme.typography.fontWeight.medium,
-    fontStyle: 'italic',
   },
 
   // Loading

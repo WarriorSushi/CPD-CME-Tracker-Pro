@@ -102,7 +102,7 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
           </View>
         </View>
 
-        {/* Progress Ring - Centered and Prominent (200px) */}
+        {/* Progress Ring - Centered and Prominent */}
         <View
           style={styles.progressRingSection}
           accessibilityLabel={`Progress: ${currentYearProgress ? Math.round(currentYearProgress.percentage) : 0} percent complete. ${earnedCredits} of ${goalCredits} ${creditUnit} earned.`}
@@ -110,7 +110,7 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
         >
           <SimpleProgressRing
             progress={currentYearProgress ? currentYearProgress.percentage / 100 : 0}
-            size={200}
+            size={210}
             color={currentYearProgress ? getProgressColor(currentYearProgress.status) : theme.colors.gray.medium}
             backgroundColor={withAlpha(theme.colors.gray.light, '40')}
             strokeWidth={14}

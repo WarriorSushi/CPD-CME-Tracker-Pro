@@ -869,31 +869,17 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                 />
               }
             />
-            <View style={styles.rowDivider} />
-            <SettingsRow
-              icon="theme"
-              label="Theme"
-              value="Light"
-              comingSoon
-            />
-            <View style={styles.rowDivider} />
-            <SettingsRow
-              icon="sync"
-              label="Auto Backup"
-              value="Disabled"
-              comingSoon
-            />
           </Card>
 
-          {/* ── TRACKING CYCLES ──────────────────────────────────── */}
-          <SectionHeader title="Tracking Cycles" />
+          {/* ── CUSTOM TRACKING GOALS ────────────────────────────── */}
+          <SectionHeader title="Custom Tracking Goals" />
           <Card variant="elevated" style={styles.card}>
             <SettingsRow
               icon="target"
               label="Multi-Cycle Tracking"
               value={multiCycleEnabled
-                ? `${cycles.length} cycle${cycles.length !== 1 ? 's' : ''} active`
-                : 'Track credits against multiple requirements'}
+                ? `${cycles.length} goal${cycles.length !== 1 ? 's' : ''} active`
+                : 'Track multiple goals at once \u2014 board certs, specialty requirements, license cycles, and more'}
               rightElement={
                 <Switch
                   value={multiCycleEnabled}
@@ -901,7 +887,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                     if (enabled) {
                       Alert.alert(
                         'Enable Multi-Cycle Tracking',
-                        'Track credits against multiple requirements like license renewals, board certifications, and hospital privileges.\n\nYour existing annual goal will continue to work alongside custom cycles.',
+                        'Track multiple goals at once \u2014 board certifications, specialty requirements, license renewal cycles, and more.\n\nYour existing annual goal will continue to work alongside custom tracking goals.',
                         [
                           { text: 'Cancel', style: 'cancel' },
                           {
@@ -929,11 +915,11 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
               <>
                 <View style={styles.rowDivider} />
                 <SettingsRow
-                  icon="list"
-                  label="Manage Cycles"
-                  value={`${cycles.length} cycle${cycles.length !== 1 ? 's' : ''} configured`}
+                  icon="clipboard"
+                  label="Manage Goals"
+                  value={`${cycles.length} goal${cycles.length !== 1 ? 's' : ''} configured`}
                   onPress={() => (navigation as any).navigate('CycleManagement')}
-                  accessibilityHint="View and manage tracking cycles"
+                  accessibilityHint="View and manage tracking goals"
                 />
               </>
             )}

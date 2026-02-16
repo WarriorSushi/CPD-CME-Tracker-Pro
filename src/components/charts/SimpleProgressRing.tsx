@@ -5,11 +5,16 @@ import Animated, {
   useSharedValue,
   withTiming,
   withSpring,
+  withRepeat,
+  withSequence,
   Easing,
+  interpolate,
+  useAnimatedProps,
 } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { theme } from '../../constants/theme';
-import { withAlpha } from '../../constants/theme';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 interface SimpleProgressRingProps {
   size?: number;
@@ -23,133 +28,152 @@ interface SimpleProgressRingProps {
 
 export const SimpleProgressRing: React.FC<SimpleProgressRingProps> = ({
   size = 160,
-  strokeWidth = 12,
+  strokeWidth = 14,
   progress,
   color,
   backgroundColor,
   duration = 1500,
   children,
 }) => {
-  // Use theme colors as defaults, evaluated inside component
   const ringColor = color || theme.colors.primary;
-  const ringBackgroundColor = backgroundColor || theme.colors.gray.light;
   const scaleValue = useSharedValue(1);
-  const glowOpacity = useSharedValue(0);
+  const glowPulse = useSharedValue(0);
+  const animatedProgress = useSharedValue(0);
+
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const center = size / 2;
 
   useEffect(() => {
-    // Glow effect when progress changes
+    // Animate progress fill
+    animatedProgress.value = withTiming(progress, {
+      duration: duration,
+      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+    });
+
+    // Subtle continuous glow pulse when there's progress
     if (progress > 0) {
-      glowOpacity.value = withTiming(0.3, { duration: 400 }, () => {
-        glowOpacity.value = withTiming(0, { duration: 800 });
-      });
+      glowPulse.value = withRepeat(
+        withSequence(
+          withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
+          withTiming(0, { duration: 2000, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1, // infinite
+        false
+      );
     }
 
-    // Pulse effect when completed
+    // Celebration pulse when completed
     if (progress >= 0.99) {
-      scaleValue.value = withSpring(1.05, { damping: 15 }, () => {
-        scaleValue.value = withSpring(1, { damping: 15 });
+      scaleValue.value = withSpring(1.04, { damping: 12, stiffness: 100 }, () => {
+        scaleValue.value = withSpring(1, { damping: 12, stiffness: 100 });
       });
     }
   }, [progress]);
 
-  // Animated container style
+  // Animated container scale
   const containerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scaleValue.value }],
   }));
 
-  // Animated glow style
+  // Animated glow opacity
   const glowStyle = useAnimatedStyle(() => ({
-    opacity: glowOpacity.value,
+    opacity: interpolate(glowPulse.value, [0, 1], [0.15, 0.4]),
   }));
 
+  // Animated progress arc
+  const animatedProps = useAnimatedProps(() => {
+    const strokeDashoffset = circumference * (1 - animatedProgress.value);
+    return {
+      strokeDashoffset,
+    };
+  });
+
   const percentage = Math.round(progress * 100);
-  
-  // Create progress segments starting from 12 o'clock (top) going clockwise
-  const createSegments = () => {
-    const segments = [];
-    const totalSegments = 80; // More segments for smoother appearance
-    const filledSegments = Math.floor(progress * totalSegments);
-    
-    for (let i = 0; i < totalSegments; i++) {
-      const angle = (i * 360) / totalSegments; // Start from 12 o'clock (0 degrees), go clockwise
-      const isActive = i < filledSegments;
-      const radius = size / 2 - strokeWidth / 2;
-      
-      segments.push(
-        <View
-          key={i}
-          style={[
-            styles.segment,
-            {
-              position: 'absolute',
-              width: 4.5, // Slightly wider to reduce gaps
-              height: strokeWidth,
-              backgroundColor: isActive ? ringColor : ringBackgroundColor,
-              borderRadius: 2,
-              transform: [
-                { rotate: `${angle}deg` },
-                { translateY: -radius },
-              ],
-            },
-          ]}
-        />
-      );
-    }
-    
-    return segments;
-  };
 
   return (
     <Animated.View style={[styles.container, { width: size, height: size }, containerStyle]}>
-      {/* Glow effect */}
+      {/* Outer glow ring */}
       <Animated.View
         style={[
-          styles.glowContainer,
+          styles.glowRing,
           {
-            width: size + 20,
-            height: size + 20,
-            borderRadius: (size + 20) / 2,
-            top: -10,
-            left: -10,
+            width: size + 24,
+            height: size + 24,
+            borderRadius: (size + 24) / 2,
+            borderColor: ringColor,
           },
           glowStyle,
         ]}
-      >
-        <LinearGradient
-          colors={[withAlpha(ringColor, '30'), withAlpha(ringColor, '10'), 'transparent']}
-          style={{
-            width: '100%',
-            height: '100%',
-            borderRadius: (size + 20) / 2,
-          }}
-        />
-      </Animated.View>
+      />
 
-      {/* Progress Ring Container */}
-      <View style={[styles.ringContainer, { width: size, height: size }]}>
-        {/* Shadow */}
-        <View style={styles.shadow} />
-        
-        {/* Perfect circular background to hide artifacts */}
-        <View
-          style={[
-            styles.circularBackground,
-            {
-              width: size - strokeWidth * 2,
-              height: size - strokeWidth * 2,
-              borderRadius: (size - strokeWidth * 2) / 2,
-            },
-          ]}
-        />
-        
-        {/* Segments */}
-        <View style={styles.segmentsContainer}>
-          {createSegments()}
-        </View>
-      </View>
+      {/* Soft shadow beneath the ring */}
+      <View
+        style={[
+          styles.softShadow,
+          {
+            width: size - 8,
+            height: size - 8,
+            borderRadius: (size - 8) / 2,
+          },
+        ]}
+      />
 
-      {/* Content */}
-      <View 
+      {/* SVG Progress Ring */}
+      <Svg width={size} height={size} style={styles.svg}>
+        <Defs>
+          {/* Gradient for the progress arc */}
+          <SvgLinearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#60A5FA" stopOpacity="1" />
+            <Stop offset="50%" stopColor={ringColor} stopOpacity="1" />
+            <Stop offset="100%" stopColor="#1E40AF" stopOpacity="1" />
+          </SvgLinearGradient>
+          {/* Subtle gradient for the track */}
+          <SvgLinearGradient id="trackGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#E8ECF1" stopOpacity="0.6" />
+            <Stop offset="100%" stopColor="#F1F3F6" stopOpacity="0.4" />
+          </SvgLinearGradient>
+        </Defs>
+
+        {/* Background track circle */}
+        <Circle
+          cx={center}
+          cy={center}
+          r={radius}
+          stroke="url(#trackGradient)"
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+
+        {/* Progress arc with gradient */}
+        <AnimatedCircle
+          cx={center}
+          cy={center}
+          r={radius}
+          stroke="url(#progressGradient)"
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          animatedProps={animatedProps}
+          transform={`rotate(-90, ${center}, ${center})`}
+        />
+      </Svg>
+
+      {/* Inner circle background for clean center */}
+      <View
+        style={[
+          styles.innerCircle,
+          {
+            width: size - strokeWidth * 2 - 12,
+            height: size - strokeWidth * 2 - 12,
+            borderRadius: (size - strokeWidth * 2 - 12) / 2,
+          },
+        ]}
+      />
+
+      {/* Content in center */}
+      <View
         style={styles.content}
         accessible={true}
         accessibilityLabel={`Progress: ${percentage}% complete`}
@@ -158,9 +182,12 @@ export const SimpleProgressRing: React.FC<SimpleProgressRingProps> = ({
       >
         {children || (
           <View style={styles.defaultContent}>
-            <Text style={[styles.percentageText, { color }]}>{percentage}%</Text>
-            {progress >= 0.99 && (
+            <Text style={styles.percentageNumber}>{percentage}</Text>
+            <Text style={styles.percentSign}>%</Text>
+            {progress >= 0.99 ? (
               <Text style={styles.completeText}>Complete!</Text>
+            ) : (
+              <Text style={styles.subtitleText}>completed</Text>
             )}
           </View>
         )}
@@ -174,48 +201,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  glowContainer: {
+  glowRing: {
     position: 'absolute',
+    borderWidth: 3,
+    // The borderColor is set dynamically
   },
-  ringContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  shadow: {
+  softShadow: {
     position: 'absolute',
-    width: '100%',
-    height: '100%',
-    borderRadius: 1000,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
+    backgroundColor: 'white',
+    shadowColor: '#3B82F6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
     elevation: 8,
-    backgroundColor: 'transparent',
   },
-  circularBackground: {
+  svg: {
     position: 'absolute',
-    backgroundColor: '#FFF5EE', // Match the dashboard background
+  },
+  innerCircle: {
+    position: 'absolute',
+    backgroundColor: 'white',
     shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.05,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
     shadowRadius: 4,
-    elevation: 2,
-  },
-  segmentsContainer: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  segment: {
-    position: 'absolute',
+    elevation: 1,
   },
   content: {
     position: 'absolute',
@@ -224,18 +234,36 @@ const styles = StyleSheet.create({
   },
   defaultContent: {
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  percentageText: {
-    fontSize: theme.typography.fontSize.xl,
-    fontWeight: theme.typography.fontWeight.bold,
-    textAlign: 'center',
+  percentageNumber: {
+    fontSize: 42,
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    letterSpacing: -1,
+    lineHeight: 48,
+  },
+  percentSign: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: theme.colors.text.secondary,
+    marginTop: -4,
+  },
+  subtitleText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: theme.colors.text.secondary,
+    marginTop: 2,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   completeText: {
-    fontSize: theme.typography.fontSize.xs,
+    fontSize: 13,
     color: theme.colors.success,
-    fontWeight: theme.typography.fontWeight.medium,
-    marginTop: 4,
-    textAlign: 'center',
+    fontWeight: '600',
+    marginTop: 2,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });
 
