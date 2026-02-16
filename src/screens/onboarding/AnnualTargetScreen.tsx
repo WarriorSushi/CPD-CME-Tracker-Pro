@@ -213,7 +213,7 @@ export const AnnualTargetScreen: React.FC<Props> = ({ navigation }) => {
         >
           <View style={styles.iconContainer}>
             <LinearGradient
-              colors={['#667EEA', '#764BA2']}
+              colors={['#3B82F6', '#2563EB']}
               style={styles.headerIcon}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#667EEA',
+    shadowColor: '#3B82F6',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     color: '#4A5568',
   },
   selectedText: {
-    color: '#667EEA',
+    color: '#3B82F6',
   },
   customTileCard: {
     // Additional styles for custom tile if needed
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
   customTileInput: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#667EEA',
+    color: '#3B82F6',
     textAlign: 'center',
     minWidth: 30,
     backgroundColor: 'transparent',

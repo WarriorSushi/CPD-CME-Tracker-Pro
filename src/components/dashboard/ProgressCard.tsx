@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet, Animated, ColorValue } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
+import { Card } from '../common/Card';
+import { Button } from '../common/Button';
 import { SimpleProgressRing } from '../charts/SimpleProgressRing';
 import { ProgressAnimatedBackground } from './ProgressAnimatedBackground';
-import { theme } from '../../constants/theme';
-import { withAlpha } from '../../theme/tokens';
+import { theme, withAlpha } from '../../constants/theme';
 import { getCreditUnit } from '../../utils/creditTerminology';
 import { getProgressColor } from '../../utils/dashboardHelpers';
 import { Progress, User } from '../../types';
@@ -68,6 +68,11 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
   const daysRemaining = currentYearProgress?.remainingDays || 0;
   const creditUnit = user?.creditSystem ? getCreditUnit(user.creditSystem) : 'Credits';
 
+  // Build the goal label dynamically from user's requirement period
+  const goalLabel = user?.requirementPeriod && user.requirementPeriod > 1
+    ? `${user.requirementPeriod}-Yr Goal`
+    : 'Annual Goal';
+
   return (
     <View style={styles.container}>
       <ProgressAnimatedBackground
@@ -75,12 +80,15 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
         progressGradient2={progressGradient2}
         progressGradient3={progressGradient3}
       />
-      <PremiumCard style={[
-        styles.progressCard,
-        {
-                    shadowOpacity: 0.12,
-        }
-      ]}>
+      <Card
+        variant="elevated"
+        style={[
+          styles.progressCard,
+          {
+            shadowOpacity: 0.12,
+          }
+        ]}
+      >
         {/* Header */}
         <View style={styles.progressHeader}>
           <View style={styles.progressTitleContainer}>
@@ -94,7 +102,7 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
           </View>
         </View>
 
-        {/* Progress Ring - Centered and Prominent */}
+        {/* Progress Ring - Centered and Prominent (200px) */}
         <View
           style={styles.progressRingSection}
           accessibilityLabel={`Progress: ${currentYearProgress ? Math.round(currentYearProgress.percentage) : 0} percent complete. ${earnedCredits} of ${goalCredits} ${creditUnit} earned.`}
@@ -102,10 +110,10 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
         >
           <SimpleProgressRing
             progress={currentYearProgress ? currentYearProgress.percentage / 100 : 0}
-            size={160}
+            size={200}
             color={currentYearProgress ? getProgressColor(currentYearProgress.status) : theme.colors.gray.medium}
             backgroundColor={withAlpha(theme.colors.gray.light, '40')}
-            strokeWidth={12}
+            strokeWidth={14}
             duration={2000}
           />
         </View>
@@ -121,7 +129,7 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
             />
             <StatCapsule
               value={goalCredits}
-              label="Annual Goal"
+              label={goalLabel}
               accentColor={theme.colors.blue}
               gradientColors={['#EFF6FF', theme.colors.surface] as const}
             />
@@ -136,22 +144,24 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
             <StatCapsule
               value={daysRemaining}
               label="Days Left"
-              accentColor={theme.colors.purple}
-              gradientColors={['#F5F3FF', theme.colors.surface] as const}
+              accentColor={theme.colors.primary}
+              gradientColors={['#EFF6FF', theme.colors.surface] as const}
             />
           </View>
         </View>
 
-        {/* Premium Add Entry Button */}
+        {/* Add Entry Button */}
         <View style={styles.addEntryInUpperSection}>
-          <PremiumButton
+          <Button
             title="+ Add New Entry"
             onPress={onAddEntry}
             variant="primary"
+            size="lg"
+            enableSound={true}
             style={styles.addEntryButton}
           />
         </View>
-      </PremiumCard>
+      </Card>
     </View>
   );
 };
@@ -192,7 +202,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
-    paddingVertical: 12,
+    paddingVertical: 16,
   },
   // Premium Stats Grid
   statsGrid: {
@@ -254,4 +264,3 @@ const styles = StyleSheet.create({
 
 // Memoized export to prevent unnecessary re-renders
 export const ProgressCard = React.memo(ProgressCardComponent);
-

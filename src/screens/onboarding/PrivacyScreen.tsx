@@ -3,8 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, SvgIcon } from '../../components';
-import { theme } from '../../constants/theme';
-import { tokens } from '../../theme/tokens';
+import { theme, tokens } from '../../constants/theme';
 import { OnboardingStackParamList } from '../../types/navigation';
 
 type PrivacyScreenNavigationProp = StackNavigationProp<OnboardingStackParamList, 'Privacy'>;

@@ -282,7 +282,7 @@ export const NotificationSettingsScreen: React.FC<Props> = ({ navigation }) => {
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Master Toggle */}
-        <Card variant="entry" style={styles.card}>
+        <Card variant="elevated" style={styles.card}>
           <View style={styles.masterToggleContainer}>
             <View style={styles.masterToggleInfo}>
               <Text style={styles.masterToggleTitle}>Enable Notifications</Text>
@@ -319,7 +319,7 @@ export const NotificationSettingsScreen: React.FC<Props> = ({ navigation }) => {
             {permissionStatus !== 'granted' && (
               <Button
                 title="Request"
-                size="small"
+                size="sm"
                 variant="outline"
                 onPress={() => NotificationService.ensurePermissions().then(loadSettings)}
               />
@@ -344,7 +344,7 @@ export const NotificationSettingsScreen: React.FC<Props> = ({ navigation }) => {
             )}
 
             {/* Event Reminders */}
-            <Card variant="entry" style={styles.card}>
+            <Card variant="elevated" style={styles.card}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>CME Event Reminders</Text>
                 <Switch
@@ -408,7 +408,7 @@ export const NotificationSettingsScreen: React.FC<Props> = ({ navigation }) => {
             </Card>
 
             {/* Quiet Hours */}
-            <Card variant="entry" style={styles.card}>
+            <Card variant="elevated" style={styles.card}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>Quiet Hours</Text>
                 <Switch
@@ -464,7 +464,7 @@ export const NotificationSettingsScreen: React.FC<Props> = ({ navigation }) => {
 
             {/* Statistics */}
             {storageStats && (
-              <Card variant="entry" style={styles.card}>
+              <Card variant="elevated" style={styles.card}>
                 <Text style={styles.sectionTitle}>Notification Status</Text>
                 <View style={styles.statsContainer}>
                   <View style={styles.statItem}>
@@ -488,7 +488,7 @@ export const NotificationSettingsScreen: React.FC<Props> = ({ navigation }) => {
             )}
 
             {/* Testing Section */}
-            <Card variant="entry" style={styles.card}>
+            <Card variant="elevated" style={styles.card}>
               <Text style={styles.sectionTitle}>Testing</Text>
               <View style={styles.testingContainer}>
                 <Button

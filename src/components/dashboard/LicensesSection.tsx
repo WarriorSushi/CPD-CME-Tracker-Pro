@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Alert, ViewStyle } from 'react-native';
-import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, Alert } from 'react-native';
+import { Card } from '../common/Card';
+import { Button } from '../common/Button';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
 import { getCreditUnit } from '../../utils/creditTerminology';
@@ -25,10 +26,6 @@ const LicensesSectionComponent: React.FC<LicensesSectionProps> = ({
   onEditLicense,
   onSetReminders,
 }) => {
-  const cardShadowStyle: ViewStyle = {
-        shadowOpacity: 0.08,
-  };
-
   // Helper function to calculate days between dates
   const calculateDaysUntil = (expirationDateString: string): number => {
     const today = new Date();
@@ -83,134 +80,100 @@ const LicensesSectionComponent: React.FC<LicensesSectionProps> = ({
         },
       ]}
     >
-      <PremiumCard style={[
-        styles.sectionCard,
-        cardShadowStyle
-      ]}>
+      <Card variant="elevated" style={styles.sectionCard}>
         <View style={styles.cardHeader}>
           <Text style={styles.cardHeaderTitle}>Your Licenses</Text>
-          <PremiumButton
-            title="+ Add License"
+          <Button
+            title="+ Add"
             onPress={onAddLicense}
             variant="secondary"
+            size="sm"
             style={styles.headerButton}
           />
         </View>
 
-        <View style={styles.cardContent}>
-          <Text style={styles.sectionSubtitle}>
-            View and manage all your professional licenses here. Tap Edit to update expiration dates after renewal.
-          </Text>
+        {/* Compact License Cards */}
+        {allLicenses.map((license, index) => {
+          const { daysUntil } = license;
+          let statusColor = theme.colors.success as string;
+          let statusText = 'Active';
 
-          {/* All License Cards - Show all licenses */}
-          {allLicenses.map((license) => {
-            const { daysUntil } = license;
-            let statusColor = theme.colors.success;
-            let statusText = 'Active';
-            let statusIcon = <SvgIcon name="tickWithCircle" size={20} />;
+          if (daysUntil < 0) {
+            statusColor = theme.colors.error as string;
+            statusText = 'Expired';
+          } else if (daysUntil <= 30) {
+            statusColor = theme.colors.error as string;
+            statusText = `${daysUntil}d left`;
+          } else if (daysUntil <= 90) {
+            statusColor = theme.colors.warning as string;
+            statusText = `${daysUntil}d left`;
+          } else {
+            statusText = `${daysUntil}d left`;
+          }
 
-            if (daysUntil < 0) {
-              statusColor = theme.colors.error;
-              statusText = 'Expired';
-              statusIcon = <SvgIcon name="alert" size={20} color={theme.colors.error} />;
-            } else if (daysUntil <= 30) {
-              statusColor = theme.colors.error;
-              statusText = `${daysUntil} days left`;
-              statusIcon = <SvgIcon name="warning" size={20} color={theme.colors.error} />;
-            } else if (daysUntil <= 90) {
-              statusColor = theme.colors.warning;
-              statusText = `${daysUntil} days left`;
-              statusIcon = <SvgIcon name="clock" size={20} color={theme.colors.warning} />;
-            } else {
-              statusText = `${daysUntil} days left`;
-            }
-
-            return (
-              <PremiumCard key={license.id} style={styles.licenseCard}>
-                <View style={styles.licenseCardHeader}>
-                  <View style={styles.licenseCardMain}>
-                    {typeof statusIcon === 'string' ? (
-                      <Text style={styles.licenseIconText}>{statusIcon}</Text>
-                    ) : (
-                      statusIcon
-                    )}
-                    <View style={styles.licenseInfo}>
-                      <Text style={styles.licenseCardTitle} numberOfLines={1}>
-                        {license.licenseType}
-                      </Text>
-                      <Text style={styles.licenseCardAuthority} numberOfLines={1}>
-                        {license.issuingAuthority}
-                      </Text>
-                      <Text style={styles.licenseCardExpiry}>
-                        Expires: {new Date(license.expirationDate).toLocaleDateString()}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.licenseStatusBadge, { backgroundColor: statusColor }]}>
-                    <Text style={styles.licenseStatusText}>{statusText}</Text>
-                  </View>
-                </View>
-
-                {/* Quick Actions */}
-                <View style={styles.licenseCardActions}>
-                  <TouchableOpacity
-                    style={styles.licenseActionButton}
-                    onPress={() => onEditLicense(license)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Edit ${license.licenseType} license`}
-                  >
-                    <View style={styles.licenseActionContent}>
-                      <SvgIcon name="edit" size={14} color={theme.colors.text.primary} />
-                      <Text style={styles.licenseActionText}>Edit</Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.licenseActionButton}
-                    onPress={() => handleSetReminder(license)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Set reminder for ${license.licenseType}`}
-                  >
-                    <View style={styles.licenseActionContent}>
-                      <SvgIcon name="reminder" size={14} color={theme.colors.text.primary} />
-                      <Text style={styles.licenseActionText}>Remind</Text>
-                    </View>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Progress indicator if credits are tracked */}
-                {license.requiredCredits > 0 && (
-                  <View style={styles.licenseProgress}>
-                    <Text style={styles.licenseProgressText}>
-                      Credits: {license.completedCredits}/{license.requiredCredits} {user?.creditSystem ? getCreditUnit(user.creditSystem) : ''}
-                    </Text>
-                    <View style={styles.licenseProgressBar}>
-                      <View
-                        style={[
-                          styles.licenseProgressFill,
-                          {
-                            width: `${Math.min((license.completedCredits / license.requiredCredits) * 100, 100)}%`,
-                            backgroundColor: license.completedCredits >= license.requiredCredits ? theme.colors.success : theme.colors.primary
-                          }
-                        ]}
-                      />
-                    </View>
-                  </View>
-                )}
-
-                {/* Renewal Instructions */}
-                <View style={styles.licenseRenewalInstructions}>
-                  <SvgIcon name="info" size={14} color={theme.colors.text.secondary} />
-                  <Text style={styles.renewalInstructionsText}>
-                    Already renewed? Tap "Edit" and update the expiration date.
+          return (
+            <React.Fragment key={license.id}>
+              {index > 0 && <View style={styles.licenseSeparator} />}
+              <View style={styles.licenseRow}>
+                {/* Left: status dot + info */}
+                <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                <View style={styles.licenseInfo}>
+                  <Text style={styles.licenseTitle} numberOfLines={1}>
+                    {license.licenseType}
                   </Text>
+                  <Text style={styles.licenseAuthority} numberOfLines={1}>
+                    {license.issuingAuthority} - Exp: {new Date(license.expirationDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </Text>
+                  {/* Compact progress bar if credits are tracked */}
+                  {license.requiredCredits > 0 && (
+                    <View style={styles.progressRow}>
+                      <View style={styles.progressBarBg}>
+                        <View
+                          style={[
+                            styles.progressBarFill,
+                            {
+                              width: `${Math.min((license.completedCredits / license.requiredCredits) * 100, 100)}%`,
+                              backgroundColor: license.completedCredits >= license.requiredCredits ? theme.colors.success : theme.colors.primary
+                            }
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.progressText}>
+                        {license.completedCredits}/{license.requiredCredits} {user?.creditSystem ? getCreditUnit(user.creditSystem) : ''}
+                      </Text>
+                    </View>
+                  )}
                 </View>
-              </PremiumCard>
-            );
-          })}
-        </View>
-      </PremiumCard>
+
+                {/* Right: status badge + actions */}
+                <View style={styles.licenseRight}>
+                  <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
+                    <Text style={styles.statusBadgeText}>{statusText}</Text>
+                  </View>
+                  <View style={styles.actionRow}>
+                    <TouchableOpacity
+                      onPress={() => onEditLicense(license)}
+                      style={styles.actionBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit ${license.licenseType} license`}
+                    >
+                      <SvgIcon name="edit" size={14} color={theme.colors.text.secondary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleSetReminder(license)}
+                      style={styles.actionBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Set reminder for ${license.licenseType}`}
+                    >
+                      <SvgIcon name="reminder" size={14} color={theme.colors.text.secondary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </React.Fragment>
+          );
+        })}
+      </Card>
     </Animated.View>
   );
 };
@@ -221,134 +184,97 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionCard: {
-    padding: theme.spacing[5], // Primary card padding
+    padding: theme.spacing[4],
     backgroundColor: theme.colors.surface,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   cardHeaderTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
     color: theme.colors.text.primary,
   },
   headerButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  cardContent: {
-    gap: 12,
+  licenseSeparator: {
+    height: 1,
+    backgroundColor: theme.colors.border.light,
   },
-  sectionSubtitle: {
-    fontSize: 13,
-    color: theme.colors.text.secondary,
-    lineHeight: 18,
-    marginBottom: 8,
-  },
-  licenseCard: {
-    padding: theme.spacing[4], // List item card padding
-    marginTop: 12,
-    backgroundColor: theme.colors.background,
-  },
-  licenseCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  licenseCardMain: {
+  licenseRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    flex: 1,
-    gap: 12,
+    paddingVertical: 12,
+    gap: 10,
   },
-  licenseIconText: {
-    fontSize: 20,
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginTop: 6,
   },
   licenseInfo: {
     flex: 1,
   },
-  licenseCardTitle: {
-    fontSize: 16,
+  licenseTitle: {
+    fontSize: 14,
     fontWeight: '600',
     color: theme.colors.text.primary,
-    marginBottom: 4,
+    marginBottom: 2,
   },
-  licenseCardAuthority: {
-    fontSize: 13,
-    color: theme.colors.text.secondary,
-    marginBottom: 4,
-  },
-  licenseCardExpiry: {
+  licenseAuthority: {
     fontSize: 12,
     color: theme.colors.text.secondary,
+    lineHeight: 16,
   },
-  licenseStatusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: theme.borderRadius.xl,
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    gap: 8,
   },
-  licenseStatusText: {
-    fontSize: 11,
+  progressBarBg: {
+    flex: 1,
+    height: 4,
+    backgroundColor: theme.colors.gray.light,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 2,
+  },
+  progressText: {
+    fontSize: 10,
+    color: theme.colors.text.secondary,
+    minWidth: 48,
+    textAlign: 'right',
+  },
+  licenseRight: {
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  statusBadgeText: {
+    fontSize: 10,
     fontWeight: '600',
     color: theme.colors.white,
   },
-  licenseCardActions: {
+  actionRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 12,
   },
-  licenseActionButton: {
-    flex: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.border.medium,
-  },
-  licenseActionContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  licenseActionText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: theme.colors.text.primary,
-  },
-  licenseProgress: {
-    marginBottom: 12,
-  },
-  licenseProgressText: {
-    fontSize: 12,
-    color: theme.colors.text.secondary,
-    marginBottom: 6,
-  },
-  licenseProgressBar: {
-    height: 6,
-    backgroundColor: theme.colors.gray.light,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  licenseProgressFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  licenseRenewalInstructions: {
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border.light,
-  },
-  renewalInstructionsText: {
-    fontSize: 12,
-    color: theme.colors.text.secondary,
-    fontStyle: 'italic',
-    lineHeight: 16,
+  actionBtn: {
+    padding: 4,
   },
 });
 

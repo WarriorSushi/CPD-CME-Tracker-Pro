@@ -15,8 +15,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { Card, Button, Input, LoadingSpinner, StandardHeader, SvgIcon } from '../../components';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
+import { Input, LoadingSpinner, StandardHeader, SvgIcon } from '../../components';
+import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
 import { theme } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
 import { User, Profession } from '../../types';
@@ -303,8 +304,6 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
-      
       <StandardHeader
         title="Edit Profile"
         showBackButton={true}
@@ -327,12 +326,7 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
         >
           {/* Profile Picture Section */}
           <View>
-            <PremiumCard style={[
-              styles.profilePictureCard,
-              {
-                                shadowOpacity: 0.15,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.profilePictureCard}>
           <Text style={styles.sectionTitle}>Profile Picture</Text>
           
           <View style={styles.profilePictureContainer}>
@@ -355,7 +349,7 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
             </View>
             
             <View style={styles.profilePictureActions}>
-              <PremiumButton
+              <Button
                 title={isUploadingImage ? "Uploading..." : profilePicturePath ? "Change Photo" : "Add Photo"}
                 onPress={handleImagePicker}
                 variant="primary"
@@ -365,26 +359,21 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
               />
 
               {profilePicturePath && (
-                <PremiumButton
+                <Button
                   title="Remove"
                   onPress={handleRemoveProfilePicture}
-                  variant="secondary"
+                  variant="ghost"
                   style={styles.removePhotoButton}
                 />
               )}
             </View>
           </View>
-            </PremiumCard>
+            </Card>
           </View>
 
           {/* Profile Information Section */}
           <View>
-            <PremiumCard style={[
-              styles.profileInfoCard,
-              {
-                                shadowOpacity: 0.15,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.profileInfoCard}>
           <Text style={styles.sectionTitle}>Personal Information</Text>
           
           <View style={styles.inputGroup}>
@@ -444,17 +433,12 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
               Used for personalized recommendations and statistics
             </Text>
           </View>
-            </PremiumCard>
+            </Card>
           </View>
 
           {/* Current Profile Preview */}
           <View>
-            <PremiumCard style={[
-              styles.previewCard,
-              {
-                                shadowOpacity: 0.08,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.previewCard}>
           <Text style={styles.sectionTitle}>Preview</Text>
           <View style={styles.previewContent}>
             <Text style={styles.previewText}>
@@ -467,12 +451,12 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
               {profession}
             </Text>
           </View>
-            </PremiumCard>
+            </Card>
           </View>
 
           {/* Save Button */}
           <View style={styles.saveButtonContainer}>
-            <PremiumButton
+            <Button
               title={isSaving ? "Saving..." : "Save Profile"}
               onPress={handleSave}
               variant="primary"
@@ -493,7 +477,7 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent', // Let AnimatedGradientBackground show through
+    backgroundColor: theme.colors.background,
   },
   content: {
     flex: 1,
@@ -599,7 +583,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderRadius: 16,
     borderLeftWidth: 4,
-    borderLeftColor: theme.colors.purple,
+    borderLeftColor: theme.colors.primary,
     // Shadow will be handled by animation interpolation
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -618,12 +602,12 @@ const styles = StyleSheet.create({
   previewGreeting: {
     fontSize: theme.typography.fontSize.base,
     fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.purple,
+    color: theme.colors.primary,
     fontStyle: 'italic',
     textAlign: 'center',
     padding: theme.spacing[3],
     backgroundColor: theme.colors.background,
-    borderRadius: theme.spacing[2],
+    borderRadius: theme.borderRadius.lg,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
   },
@@ -653,8 +637,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   professionChipSelected: {
-    backgroundColor: theme.colors.purple,
-    borderColor: theme.colors.purple,
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
   },
   professionChipText: {
     fontSize: theme.typography.fontSize.sm,

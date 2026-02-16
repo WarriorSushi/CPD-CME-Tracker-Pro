@@ -126,7 +126,7 @@ export const ProfessionScreen: React.FC<Props> = ({ navigation }) => {
               <View style={styles.header}>
                 <View style={styles.iconContainer}>
                   <LinearGradient
-                    colors={['#667EEA', '#764BA2']}
+                    colors={['#3B82F6', '#2563EB']}
                     style={styles.iconGradient}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#667EEA',
+    shadowColor: '#3B82F6',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 16,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
+import { Card } from '../common/Card';
+import { Button } from '../common/Button';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
 
@@ -17,7 +18,7 @@ export const NoEntriesPlaceholder: React.FC<NoEntriesPlaceholderProps> = ({
 }) => {
   return (
     <View style={styles.container}>
-      <PremiumCard style={styles.card}>
+      <Card variant="elevated" style={styles.card}>
         <View style={styles.content}>
           <SvgIcon
             name="book"
@@ -27,14 +28,14 @@ export const NoEntriesPlaceholder: React.FC<NoEntriesPlaceholderProps> = ({
           />
           <Text style={styles.title}>{message}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
-          <PremiumButton
+          <Button
             title="Add Your First Entry"
             onPress={onAddEntry}
             variant="primary"
             style={styles.addButton}
           />
         </View>
-      </PremiumCard>
+      </Card>
     </View>
   );
 };

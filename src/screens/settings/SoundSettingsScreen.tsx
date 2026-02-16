@@ -14,9 +14,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import Slider from '@react-native-community/slider';
 
 import { StandardHeader, SvgIcon } from '../../components';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
-import { theme } from '../../constants/theme';
-import { withAlpha } from '../../theme/tokens';
+import { Card } from '../../components/common/Card';
+import { Button } from '../../components/common/Button';
+import { theme, withAlpha } from '../../constants/theme';
 import { soundManager } from '../../services/sound/SoundManager';
 import { useSound } from '../../hooks/useSound';
 
@@ -184,7 +184,7 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
+      {/* Warm solid background */}
       
       <StandardHeader
         title="Sound Settings"
@@ -220,7 +220,7 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
               },
             ]}
           >
-            <PremiumCard style={[
+            <Card style={[
               styles.settingsCard,
               {
                                 shadowOpacity: 0.15,
@@ -276,7 +276,7 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
                 />
                 <Text style={styles.sliderLabel}>Loud</Text>
               </View>
-            </PremiumCard>
+            </Card>
           </Animated.View>
 
           {/* Sound Test Card */}
@@ -293,7 +293,7 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
               },
             ]}
           >
-            <PremiumCard style={[
+            <Card style={[
               styles.testCard,
               {
                                 shadowOpacity: 0.08,
@@ -336,12 +336,12 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
                   />
                 </TouchableOpacity>
               ))}
-            </PremiumCard>
+            </Card>
           </Animated.View>
 
           {/* Reset Button */}
           <View style={styles.resetContainer}>
-            <PremiumButton
+            <Button
               title="Reset to Defaults"
               onPress={resetToDefaults}
               variant="secondary"
@@ -361,7 +361,7 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent',
+    backgroundColor: theme.colors.background,
   },
   content: {
     flex: 1,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderRadius: 16,
     borderLeftWidth: 4,
-    borderLeftColor: theme.colors.purple,
+    borderLeftColor: theme.colors.primary,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 12,

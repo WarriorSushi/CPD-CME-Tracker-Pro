@@ -1,9 +1,9 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
   TouchableOpacity,
   RefreshControl,
   Alert,
@@ -19,8 +19,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { Card, Button, LoadingSpinner, StandardHeader, SvgIcon } from '../../components';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
-import { theme } from '../../constants/theme';
+import { theme, withAlpha } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
 import { useOnboardingContext } from '../../contexts/OnboardingContext';
 import { LicenseRenewal } from '../../types';
@@ -60,6 +59,77 @@ interface Props {
   navigation: SettingsScreenNavigationProp;
 }
 
+// ── Reusable list-row component ──────────────────────────────────────────────
+interface SettingsRowProps {
+  icon: any;
+  iconColor?: string;
+  label: string;
+  value?: string;
+  valueColor?: string;
+  onPress?: () => void;
+  rightElement?: React.ReactNode;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  comingSoon?: boolean;
+}
+
+const SettingsRow: React.FC<SettingsRowProps> = ({
+  icon,
+  iconColor = theme.colors.primary,
+  label,
+  value,
+  valueColor,
+  onPress,
+  rightElement,
+  disabled,
+  accessibilityLabel,
+  accessibilityHint,
+  comingSoon,
+}) => {
+  const content = (
+    <View style={styles.rowInner}>
+      <View style={[styles.rowIconWrap, { backgroundColor: withAlpha(iconColor, '18') }]}>
+        <SvgIcon name={icon} size={18} color={iconColor} />
+      </View>
+      <View style={styles.rowBody}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        {value != null && (
+          <Text style={[styles.rowValue, valueColor ? { color: valueColor } : undefined]}>
+            {value}
+            {comingSoon && <Text style={styles.comingSoonText}> (Coming Soon)</Text>}
+          </Text>
+        )}
+      </View>
+      {rightElement ?? (onPress ? <SvgIcon name="chevron-right" size={16} color={theme.colors.gray[400]} /> : null)}
+    </View>
+  );
+
+  if (onPress) {
+    return (
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={disabled}
+        style={[styles.rowTouch, disabled && { opacity: 0.5 }]}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel || label}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled }}
+      >
+        {content}
+      </TouchableOpacity>
+    );
+  }
+
+  return <View style={styles.rowTouch}>{content}</View>;
+};
+
+// ── Section header ───────────────────────────────────────────────────────────
+const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
+  <Text style={styles.sectionHeader}>{title.toUpperCase()}</Text>
+);
+
+// ── Main component ───────────────────────────────────────────────────────────
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const {
@@ -83,23 +153,12 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [soundEnabled, setSoundEnabled] = useState(soundManager.isAudioEnabled());
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const lastRefreshRef = useRef<number>(0);
-  const REFRESH_DEBOUNCE_MS = 3000; // Debounce settings refresh to 3 seconds
-  
+  const REFRESH_DEBOUNCE_MS = 3000;
+
   const { playToggle, playSuccess, playError } = useSound();
-  
-  // Premium animation values
-  const fadeAnim = useRef(new Animated.Value(1)).current; // Start visible to prevent flash
+
+  const fadeAnim = useRef(new Animated.Value(1)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
-  const profileCardAnim = useRef(new Animated.Value(1)).current; // Start visible
-  const licensesCardAnim = useRef(new Animated.Value(1)).current; // Start visible
-  const dataCardAnim = useRef(new Animated.Value(1)).current; // Start visible
-  const aboutCardAnim = useRef(new Animated.Value(1)).current; // Start visible
-  
-  // Shadow animations (start with subtle shadow to prevent flash)
-  const profileShadowAnim = useRef(new Animated.Value(0)).current;
-  const licensesShadowAnim = useRef(new Animated.Value(0)).current;
-  const dataShadowAnim = useRef(new Animated.Value(0)).current;
-  const aboutShadowAnim = useRef(new Animated.Value(0)).current;
 
   // Debounced refresh data when screen comes into focus
   useFocusEffect(
@@ -111,24 +170,14 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         refreshUserData();
       }
 
-      // Check if there is a new version to highlight
       checkForNewVersion().then(setShowWhatsNew);
-      
-      // Premium entrance animations - only animate slide since cards start visible
+
       Animated.spring(slideAnim, {
         toValue: 0,
         tension: 30,
         friction: 8,
         useNativeDriver: true,
-      }).start(() => {
-        // Add shadows after slide animation finishes (using setValue to avoid conflicts)
-        setTimeout(() => {
-          profileShadowAnim.setValue(1);
-          licensesShadowAnim.setValue(1);
-          dataShadowAnim.setValue(1);
-          aboutShadowAnim.setValue(1);
-        }, 100);
-      });
+      }).start();
     }, [refreshLicenses, refreshUserData])
   );
 
@@ -156,14 +205,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           text: 'Reset',
           style: 'destructive',
           onPress: async () => {
-
             const success = await resetOnboarding();
-            if (success) {
-
-              // Don't show alert - let the automatic navigation to onboarding happen
-              // The AppNavigator will automatically switch to OnboardingNavigator when isOnboardingComplete becomes false
-            } else {
-
+            if (!success) {
               Alert.alert('Error', 'Failed to reset onboarding. Please try again.');
             }
           },
@@ -185,7 +228,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           text: 'I understand, DELETE ALL DATA',
           style: 'destructive',
           onPress: () => {
-            // Double confirmation for complete reset
             Alert.alert(
               'FINAL WARNING',
               'Are you absolutely sure you want to delete ALL app data? This cannot be reversed.',
@@ -198,14 +240,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                   text: 'YES, DELETE EVERYTHING',
                   style: 'destructive',
                   onPress: async () => {
-
                     const success = await resetCompleteApp();
-                    if (success) {
-
-                      // Don't show alert - let the automatic navigation to onboarding happen
-                      // The AppNavigator will automatically switch to OnboardingNavigator when isOnboardingComplete becomes false
-                    } else {
-
+                    if (!success) {
                       Alert.alert('Error', 'Failed to reset app completely. Please try again.');
                     }
                   },
@@ -469,7 +505,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
 
-    // Show backup options modal
     showBackupOptionsModal();
   };
 
@@ -500,7 +535,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     setIsExporting(true);
 
     try {
-      // Get ALL entries and certificates for complete backup
       const allEntriesResult = await databaseOperations.cme.getAllEntries();
       const allEntries = allEntriesResult.success && allEntriesResult.data
         ? allEntriesResult.data
@@ -511,7 +545,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         ? certificatesResult.data
         : [];
 
-      // Track progress
       let progressMessage = '';
       const onProgress = (progress: BackupProgress) => {
         progressMessage = progress.message;
@@ -543,11 +576,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleRestoreBackup = async () => {
     try {
-      // Step 1: Let user pick a file
       const file = await pickBackupFile();
-      if (!file) return; // User cancelled
+      if (!file) return;
 
-      // Step 2: Confirm with user
       Alert.alert(
         'Restore from Backup',
         `Import data from "${file.name}"?\n\nThis will import data from the backup. Existing data will be preserved -- only new entries will be added.`,
@@ -567,7 +598,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                   summary = await restoreFromJSONBackup(file.uri);
                 }
 
-                // Refresh all app data after successful import
                 await refreshAllData();
 
                 const hasErrors = summary.errors.length > 0;
@@ -600,7 +630,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         ]
       );
     } catch (error) {
-      // Handle file picker errors (not cancellation)
       if (error instanceof Error && error.message.includes('Unsupported file format')) {
         await playError();
         Alert.alert('Unsupported File', error.message);
@@ -614,7 +643,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     const today = new Date();
     const expDate = new Date(expirationDate);
     const daysUntilExpiry = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    
+
     if (daysUntilExpiry < 0) {
       return { status: 'expired', color: theme.colors.error, text: 'Expired' };
     } else if (daysUntilExpiry <= 30) {
@@ -628,9 +657,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
   const renderLicenseCard = (license: LicenseRenewal) => {
     const expirationInfo = getExpirationStatus(license.expirationDate);
-    
+
     return (
-      <Card key={license.id} style={styles.licenseCard}>
+      <View key={license.id} style={styles.licenseCard}>
         <View style={styles.licenseHeader}>
           <View style={styles.licenseInfo}>
             <Text style={styles.licenseTitle}>{license.licenseType}</Text>
@@ -639,7 +668,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
               <Text style={styles.licenseNumber}>#{license.licenseNumber}</Text>
             )}
           </View>
-          
+
           <View style={styles.licenseStatus}>
             <View style={[styles.statusBadge, { backgroundColor: expirationInfo.color }]}>
               <Text style={styles.statusText}>{expirationInfo.text}</Text>
@@ -651,23 +680,23 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.licenseDate}>
             Expires: {new Date(license.expirationDate).toLocaleDateString()}
           </Text>
-          
+
           {license.requiredCredits > 0 && (
             <View style={styles.creditsInfo}>
               <Text style={styles.creditsText}>
                 {user?.creditSystem ? getCreditUnit(user.creditSystem) : 'Credits'}: {license.completedCredits}/{license.requiredCredits}
               </Text>
               <View style={styles.creditsBar}>
-                <View 
+                <View
                   style={[
-                    styles.creditsProgress, 
-                    { 
+                    styles.creditsProgress,
+                    {
                       width: `${Math.min((license.completedCredits / license.requiredCredits) * 100, 100)}%`,
-                      backgroundColor: license.completedCredits >= license.requiredCredits 
-                        ? theme.colors.success 
+                      backgroundColor: license.completedCredits >= license.requiredCredits
+                        ? theme.colors.success
                         : theme.colors.primary
                     }
-                  ]} 
+                  ]}
                 />
               </View>
             </View>
@@ -704,115 +733,90 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={styles.deleteButtonText}>Delete</Text>
           </TouchableOpacity>
         </View>
-      </Card>
+      </View>
     );
   };
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
-      
       <StandardHeader
         title="Settings"
         showBackButton={false}
       />
 
-      <Animated.View 
+      <Animated.View
         style={[
-          styles.scrollContent,
+          styles.scrollWrap,
           {
             opacity: fadeAnim,
             transform: [{ translateY: slideAnim }],
           },
         ]}
       >
-        <ScrollView 
+        <ScrollView
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
         >
-          {/* User Profile Card */}
-          <View style={styles.sectionContainer}>
-            <PremiumCard style={[
-              styles.sectionCard,
-              {
-                                shadowOpacity: 0.08,
-              }
-            ]}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardHeaderTitle}>Profile</Text>
-              <PremiumButton
-                title="Edit"
-                onPress={() => {
-                  (navigation as any).navigate('ProfileEdit');
-                }}
-                variant="secondary"
-                style={styles.headerButton}
-              />
-            </View>
-            
-            <View style={styles.cardContent}>
-              <View style={styles.profileHeader}>
-                <View style={styles.profilePictureContainer}>
-                  {user?.profilePicturePath ? (
-                    <Image 
-                      source={{ uri: user.profilePicturePath }}
-                      style={styles.profilePicture}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={styles.profileIconWrapper}>
-                      <SvgIcon name="profile" size={36} color="#1e40af" />
-                    </View>
-                  )}
-                </View>
-                <View style={styles.profileInfo}>
-                  <Text style={styles.profileName}>
-                    {user?.profileName || user?.profession || 'Healthcare Professional'}
-                  </Text>
-                  <Text style={styles.profileRole}>
-                    {user?.profession || 'Profession not set'}
-                    {user?.age && ` - ${user.age} years old`}
-                  </Text>
-                </View>
+          {/* ── PROFILE ──────────────────────────────────────────── */}
+          <SectionHeader title="Profile" />
+          <Card variant="elevated" style={styles.card}>
+            <View style={styles.profileRow}>
+              <View style={styles.profilePictureContainer}>
+                {user?.profilePicturePath ? (
+                  <Image
+                    source={{ uri: user.profilePicturePath }}
+                    style={styles.profilePicture}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={styles.profileIconWrap}>
+                    <SvgIcon name="profile" size={28} color={theme.colors.primary} />
+                  </View>
+                )}
               </View>
-              
-              {user ? (
-                <View style={styles.profileStats}>
-                  <View style={styles.statItem}>
-                    <Text style={styles.statValue}>{user.creditSystem ? getCreditUnit(user.creditSystem) : 'Credits'}</Text>
-                    <Text style={styles.statLabel}>System</Text>
-                  </View>
-                  <View style={styles.statDivider} />
-                  <View style={styles.statItem}>
-                    <Text style={styles.statValue}>{user.annualRequirement || 0}</Text>
-                    <Text style={styles.statLabel}>Annual Goal</Text>
-                  </View>
-                </View>
-              ) : (
-                <LoadingSpinner size={20} />
-              )}
+              <View style={styles.profileInfo}>
+                <Text style={styles.profileName}>
+                  {user?.profileName || user?.profession || 'Healthcare Professional'}
+                </Text>
+                <Text style={styles.profileRole}>
+                  {user?.profession || 'Profession not set'}
+                  {user?.age && ` - ${user.age} years old`}
+                </Text>
+                {user && (
+                  <Text style={styles.profileMeta}>
+                    {user.creditSystem ? getCreditUnit(user.creditSystem) : 'Credits'} system  /  {user.annualRequirement || 0} annual goal
+                  </Text>
+                )}
+              </View>
+              <TouchableOpacity
+                style={styles.profileEditBtn}
+                onPress={() => (navigation as any).navigate('ProfileEdit')}
+                accessibilityRole="button"
+                accessibilityLabel="Edit profile"
+              >
+                <SvgIcon name="chevron-right" size={18} color={theme.colors.gray[400]} />
+              </TouchableOpacity>
             </View>
-            </PremiumCard>
-          </View>
+          </Card>
 
-          {/* What's New Section - shown after update */}
+          {/* ── WHAT'S NEW ───────────────────────────────────────── */}
           {showWhatsNew && (
-            <View style={styles.sectionContainer}>
-              <PremiumCard style={[styles.sectionCard, styles.whatsNewCard]}>
+            <>
+              <SectionHeader title="What's New" />
+              <Card variant="elevated" style={[styles.card, { borderColor: theme.colors.info, borderWidth: 1 }]}>
                 <LinearGradient
                   colors={['#1e40af', '#3b82f6']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={styles.cardHeader}
+                  style={styles.whatsNewBanner}
                 >
-                  <View style={styles.whatsNewHeaderRow}>
-                    <SvgIcon name="celebration" size={20} color={theme.colors.white} />
-                    <Text style={styles.whatsNewHeaderTitle}>What's New in v{getCurrentVersion()}</Text>
-                  </View>
+                  <SvgIcon name="celebration" size={18} color={theme.colors.white} />
+                  <Text style={styles.whatsNewTitle}>Version {getCurrentVersion()}</Text>
                 </LinearGradient>
-                <View style={styles.cardContent}>
+                <View style={styles.whatsNewBody}>
                   {getCurrentChangelog().map((item, index) => (
                     <View key={index} style={styles.changelogItem}>
                       <View style={styles.changelogBullet} />
@@ -828,265 +832,170 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                     <Text style={styles.dismissButtonText}>Got it!</Text>
                   </TouchableOpacity>
                 </View>
-              </PremiumCard>
-            </View>
+              </Card>
+            </>
           )}
 
-          {/* Data Management Section */}
-          <View style={styles.sectionContainer}>
-            <PremiumCard style={[
-              styles.sectionCard,
-              {
-                                shadowOpacity: 0.08,
+          {/* ── GENERAL ──────────────────────────────────────────── */}
+          <SectionHeader title="General" />
+          <Card variant="elevated" style={styles.card}>
+            <SettingsRow
+              icon="bell"
+              label="Notifications"
+              value="Reminders & Alerts"
+              onPress={() => (navigation as any).navigate('NotificationSettings')}
+              accessibilityHint="Configure reminders and alerts"
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="volume"
+              label="Sound Effects"
+              value={soundEnabled ? 'Enabled' : 'Disabled'}
+              rightElement={
+                <Switch
+                  value={soundEnabled}
+                  onValueChange={async (enabled) => {
+                    await playToggle();
+                    setSoundEnabled(enabled);
+                    await soundManager.setEnabled(enabled);
+                  }}
+                  trackColor={{ false: theme.colors.gray.light, true: theme.colors.primary }}
+                  thumbColor={theme.colors.white}
+                  accessibilityRole="switch"
+                  accessibilityLabel="Sound effects"
+                  accessibilityState={{ checked: soundEnabled }}
+                />
               }
-            ]}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardHeaderTitle}>Data Management</Text>
-            </View>
-            
-            <View style={styles.cardContent}>
-              <View style={styles.modernButtonGrid}>
-                <TouchableOpacity
-                  style={styles.modernActionButton}
-                  onPress={handleExportData}
-                  disabled={isExporting || isRestoring}
-                  accessibilityRole="button"
-                  accessibilityLabel="Export data"
-                  accessibilityHint="Export CME data as CSV or reports"
-                  accessibilityState={{ disabled: isExporting || isRestoring }}
-                >
-                  <SvgIcon name="export" size={28} color="#1e40af" />
-                  <Text style={styles.modernActionText}>Export Data</Text>
-                  <Text style={styles.modernActionSubtext}>CSV & Reports</Text>
-                </TouchableOpacity>
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="theme"
+              label="Theme"
+              value="Light"
+              comingSoon
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="sync"
+              label="Auto Backup"
+              value="Disabled"
+              comingSoon
+            />
+          </Card>
 
-                <TouchableOpacity
-                  style={styles.modernActionButton}
-                  onPress={handleCreateBackup}
-                  disabled={isExporting || isRestoring}
-                  accessibilityRole="button"
-                  accessibilityLabel="Create backup"
-                  accessibilityHint="Create a full backup of your data"
-                  accessibilityState={{ disabled: isExporting || isRestoring }}
-                >
-                  <SvgIcon name="backup" size={28} color="#1e40af" />
-                  <Text style={styles.modernActionText}>Create Backup</Text>
-                  <Text style={styles.modernActionSubtext}>Full Backup</Text>
-                </TouchableOpacity>
-              </View>
-
+          {/* ── LICENSE MANAGEMENT ────────────────────────────────── */}
+          <SectionHeader title="License Management" />
+          <Card variant="elevated" style={styles.card}>
+            <View style={styles.licenseHeaderRow}>
+              <Text style={styles.licenseHeaderLabel}>
+                {licenses.length} License{licenses.length !== 1 ? 's' : ''}
+              </Text>
               <TouchableOpacity
-                style={[styles.restoreButton, (isExporting || isRestoring) && styles.restoreButtonDisabled]}
-                onPress={handleRestoreBackup}
-                disabled={isExporting || isRestoring}
+                style={styles.addLicenseBtn}
+                onPress={() => (navigation as any).navigate('AddLicense')}
                 accessibilityRole="button"
-                accessibilityLabel="Restore from backup"
-                accessibilityHint="Import data from a JSON or ZIP backup file"
-                accessibilityState={{ disabled: isExporting || isRestoring }}
+                accessibilityLabel="Add license"
               >
-                <SvgIcon name="sync" size={22} color={isRestoring ? '#9ca3af' : '#1e40af'} />
-                <View style={styles.restoreButtonTextContainer}>
-                  <Text style={[styles.restoreButtonText, isRestoring && styles.restoreButtonTextDisabled]}>
-                    {isRestoring ? 'Restoring...' : 'Restore from Backup'}
-                  </Text>
-                  <Text style={styles.restoreButtonSubtext}>Import .json or .zip backup</Text>
-                </View>
-                <SvgIcon name="chevron-right" size={16} color="#9ca3af" />
+                <Text style={styles.addLicenseBtnText}>+ Add</Text>
               </TouchableOpacity>
             </View>
-            </PremiumCard>
-          </View>
 
-          {/* License Management Section */}
-          <View style={styles.sectionContainer}>
-            <PremiumCard style={[
-              styles.sectionCard,
-              {
-                                shadowOpacity: 0.08,
-              }
-            ]}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardHeaderTitle}>Licenses</Text>
-              <PremiumButton
-                title="Add License"
-                onPress={() => {
-                  (navigation as any).navigate('AddLicense');
-                }}
-                variant="secondary"
-                style={styles.headerButton}
-              />
-            </View>
-
-            <View style={styles.cardContent}>
-              {licenses && licenses.length > 0 ? (
-                licenses.map((license) => renderLicenseCard(license))
-              ) : (
-                <View style={styles.noLicensesContent}>
-                  <Text style={styles.noLicensesTitle}>No Licenses Added</Text>
-                  <Text style={styles.noLicensesSubtitle}>
-                    Add your professional licenses to track renewal deadlines and receive reminders.
-                  </Text>
-                </View>
-              )}
-            </View>
-            </PremiumCard>
-          </View>
-
-          {/* App Settings Section */}
-          <View style={styles.sectionContainer}>
-            <PremiumCard style={[
-              styles.sectionCard,
-              {
-                                shadowOpacity: 0.08,
-              }
-            ]}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardHeaderTitle}>App Settings</Text>
-            </View>
-            
-            <View style={styles.cardContent}>
-              <View style={styles.settingsGrid}>
-                <TouchableOpacity
-                  style={styles.modernSettingItem}
-                  onPress={() => (navigation as any).navigate('NotificationSettings')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Notifications"
-                  accessibilityHint="Configure reminders and alerts"
-                >
-                  <View style={styles.settingIconWrapper}>
-                    <SvgIcon name="bell" size={22} color="#1e40af" />
-                  </View>
-                  <View style={styles.settingDetails}>
-                    <Text style={styles.modernSettingLabel}>Notifications</Text>
-                    <Text style={styles.modernSettingValue}>Reminders & Alerts</Text>
-                  </View>
-                  <SvgIcon name="chevron-right" size={16} color="#9ca3af" />
-                </TouchableOpacity>
-                
-                <View style={styles.modernSettingItem}>
-                  <View style={styles.settingIconWrapper}>
-                    <SvgIcon name="volume" size={22} color="#1e40af" />
-                  </View>
-                  <View style={styles.settingDetails}>
-                    <Text style={styles.modernSettingLabel}>Sound Effects</Text>
-                    <Text style={styles.modernSettingValue}>{soundEnabled ? 'Enabled' : 'Disabled'}</Text>
-                  </View>
-                  <Switch
-                    value={soundEnabled}
-                    onValueChange={async (enabled) => {
-                      await playToggle();
-                      setSoundEnabled(enabled);
-                      await soundManager.setEnabled(enabled);
-                    }}
-                    trackColor={{ false: theme.colors.gray.light, true: theme.colors.primary }}
-                    thumbColor={theme.colors.background}
-                    accessibilityRole="switch"
-                    accessibilityLabel="Sound effects"
-                    accessibilityState={{ checked: soundEnabled }}
-                  />
-                </View>
-                
-                <View style={styles.modernSettingItem}>
-                  <View style={styles.settingIconWrapper}>
-                    <SvgIcon name="theme" size={22} color="#1e40af" />
-                  </View>
-                  <View style={styles.settingDetails}>
-                    <Text style={styles.modernSettingLabel}>Theme</Text>
-                    <Text style={styles.modernSettingValue}>Light <Text style={styles.comingSoonText}>(Coming Soon)</Text></Text>
-                  </View>
-                </View>
-
-                <View style={styles.modernSettingItem}>
-                  <View style={styles.settingIconWrapper}>
-                    <SvgIcon name="sync" size={22} color="#1e40af" />
-                  </View>
-                  <View style={styles.settingDetails}>
-                    <Text style={styles.modernSettingLabel}>Auto Backup</Text>
-                    <Text style={styles.modernSettingValue}>Disabled <Text style={styles.comingSoonText}>(Coming Soon)</Text></Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-            </PremiumCard>
-          </View>
-
-          {/* About Section */}
-          <View style={styles.sectionContainer}>
-            <PremiumCard style={[
-              styles.sectionCard,
-              {
-                                shadowOpacity: 0.08,
-              }
-            ]}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardHeaderTitle}>About</Text>
-            </View>
-            
-            <View style={styles.cardContent}>
-              <View style={styles.modernAboutInfo}>
-                <View style={styles.aboutIconWrapper}>
-                  <SvgIcon name="medical" size={36} color="#1e40af" />
-                </View>
-                <Text style={styles.appName}>{APP_CONFIG.NAME}</Text>
-                <Text style={styles.appVersion}>Version {APP_CONFIG.VERSION}</Text>
-                <Text style={styles.appDescription}>
-                  Your personal CME tracking companion. Track continuing education, 
-                  manage certificates, and stay compliant with renewal requirements.
+            {licenses && licenses.length > 0 ? (
+              licenses.map((license) => renderLicenseCard(license))
+            ) : (
+              <View style={styles.emptyLicenses}>
+                <Text style={styles.emptyLicensesTitle}>No Licenses Added</Text>
+                <Text style={styles.emptyLicensesSubtitle}>
+                  Add your professional licenses to track renewal deadlines and receive reminders.
                 </Text>
               </View>
-            </View>
-            </PremiumCard>
-          </View>
+            )}
+          </Card>
 
-          {/* Danger Zone Section - Keep as regular Card for danger styling */}
-          <View style={styles.sectionContainer}>
-            <Card style={[styles.sectionCard, styles.dangerCard]}>
-            <LinearGradient
-              colors={['#dc2626', '#991b1b']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.cardHeader}
-            >
-              <View style={styles.dangerHeaderContent}>
-                <SvgIcon name="warning" size={24} color={theme.colors.white} />
-                <Text style={styles.cardHeaderTitle}>Danger Zone</Text>
+          {/* ── DATA & BACKUP ────────────────────────────────────── */}
+          <SectionHeader title="Data & Backup" />
+          <Card variant="elevated" style={styles.card}>
+            <SettingsRow
+              icon="export"
+              label="Export Data"
+              value="CSV & PDF Reports"
+              onPress={handleExportData}
+              disabled={isExporting || isRestoring}
+              accessibilityHint="Export CME data as CSV or reports"
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="backup"
+              label="Create Backup"
+              value="JSON or ZIP with certificates"
+              onPress={handleCreateBackup}
+              disabled={isExporting || isRestoring}
+              accessibilityHint="Create a full backup of your data"
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="sync"
+              label={isRestoring ? 'Restoring...' : 'Restore from Backup'}
+              value="Import .json or .zip backup"
+              onPress={handleRestoreBackup}
+              disabled={isExporting || isRestoring}
+              accessibilityHint="Import data from a JSON or ZIP backup file"
+            />
+          </Card>
+
+          {/* ── ABOUT ────────────────────────────────────────────── */}
+          <SectionHeader title="About" />
+          <Card variant="elevated" style={styles.card}>
+            <View style={styles.aboutRow}>
+              <SvgIcon name="medical" size={32} color={theme.colors.primary} />
+              <View style={styles.aboutInfo}>
+                <Text style={styles.aboutAppName}>{APP_CONFIG.NAME}</Text>
+                <Text style={styles.aboutVersion}>Version {APP_CONFIG.VERSION}</Text>
               </View>
-            </LinearGradient>
-            
-            <LinearGradient
-              colors={['#fef2f2', '#fecaca']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.cardContent}
-            >
-              <Text style={styles.dangerSubtitle}>
-                These actions are irreversible. Please proceed with caution.
-              </Text>
-          
-          <View style={styles.dangerActions}>
+            </View>
+            <Text style={styles.aboutDescription}>
+              Your personal CME tracking companion. Track continuing education,
+              manage certificates, and stay compliant with renewal requirements.
+            </Text>
+          </Card>
+
+          {/* ── DANGER ZONE ──────────────────────────────────────── */}
+          <SectionHeader title="Danger Zone" />
+          <Card variant="elevated" style={[styles.card, styles.dangerCard]}>
             <TouchableOpacity
-              style={styles.dangerButtonSecondary}
+              style={styles.dangerRow}
               onPress={handleResetOnboarding}
               accessibilityRole="button"
               accessibilityLabel="Reset onboarding"
               accessibilityHint="Warning: resets onboarding settings and returns to welcome screen"
             >
-              <Text style={styles.dangerButtonSecondaryText}>Reset Onboarding</Text>
+              <View style={[styles.rowIconWrap, { backgroundColor: withAlpha(theme.colors.error, '18') }]}>
+                <SvgIcon name="sync" size={18} color={theme.colors.error} />
+              </View>
+              <View style={styles.rowBody}>
+                <Text style={[styles.rowLabel, { color: theme.colors.error }]}>Reset Onboarding</Text>
+                <Text style={styles.rowValue}>Return to welcome screen</Text>
+              </View>
+              <SvgIcon name="chevron-right" size={16} color={theme.colors.error} />
             </TouchableOpacity>
-
+            <View style={styles.rowDivider} />
             <TouchableOpacity
-              style={styles.dangerButtonPrimary}
+              style={styles.dangerRow}
               onPress={handleResetCompleteApp}
               accessibilityRole="button"
               accessibilityLabel="Reset app"
               accessibilityHint="Warning: permanently deletes all data including entries, certificates, and settings"
             >
-              <Text style={styles.dangerButtonPrimaryText}>Reset App</Text>
+              <View style={[styles.rowIconWrap, { backgroundColor: withAlpha(theme.colors.error, '18') }]}>
+                <SvgIcon name="warning" size={18} color={theme.colors.error} />
+              </View>
+              <View style={styles.rowBody}>
+                <Text style={[styles.rowLabel, { color: theme.colors.error }]}>Delete All Data</Text>
+                <Text style={styles.rowValue}>Permanently remove everything</Text>
+              </View>
+              <SvgIcon name="chevron-right" size={16} color={theme.colors.error} />
             </TouchableOpacity>
-          </View>
-          </LinearGradient>
-            </Card>
-          </View>
+          </Card>
 
           {/* Bottom spacing for tab bar */}
           <View style={{ height: insets.bottom + 80 }} />
@@ -1096,32 +1005,97 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
+// ── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent', // Let AnimatedGradientBackground show through
+    backgroundColor: theme.colors.background,
   },
-  // Scroll Content
-  scrollContent: {
+  scrollWrap: {
     flex: 1,
+  },
+  scrollContent: {
     paddingHorizontal: theme.spacing[4],
-    paddingTop: theme.spacing[4],
+    paddingTop: theme.spacing[2],
   },
 
-  profileHeader: {
+  // ── Section header ──
+  sectionHeader: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.gray[400],
+    letterSpacing: 0.8,
+    marginTop: theme.spacing[5],
+    marginBottom: theme.spacing[2],
+    marginLeft: theme.spacing[1],
+  },
+
+  // ── Card base ──
+  card: {
+    padding: 0,
+    borderRadius: theme.borderRadius.lg,
+    overflow: 'hidden',
+  },
+
+  // ── Reusable row ──
+  rowTouch: {
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+  },
+  rowInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing[4],
+  },
+  rowIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: theme.borderRadius.base,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: theme.spacing[3],
+  },
+  rowBody: {
+    flex: 1,
+  },
+  rowLabel: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.text.primary,
+  },
+  rowValue: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginTop: 2,
+  },
+  rowDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: theme.colors.border.light,
+    marginLeft: 34 + theme.spacing[3] + theme.spacing[4], // icon size + gap + padding
+  },
+
+  // ── Profile section ──
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: theme.spacing[4],
   },
   profilePictureContainer: {
-    marginRight: theme.spacing[4],
+    marginRight: theme.spacing[3],
   },
   profilePicture: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     borderWidth: 2,
     borderColor: theme.colors.primary,
+  },
+  profileIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: withAlpha(theme.colors.primary, '18'),
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   profileInfo: {
     flex: 1,
@@ -1130,162 +1104,118 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.text.primary,
-    marginBottom: theme.spacing[1],
   },
   profileRole: {
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.secondary,
+    marginTop: 2,
   },
-  profileStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: theme.spacing[4],
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border.light,
-    marginBottom: theme.spacing[4],
-  },
-  statItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  statValue: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.primary,
-    marginBottom: theme.spacing[1],
-  },
-  statLabel: {
+  profileMeta: {
     fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
+    color: theme.colors.gray[400],
+    marginTop: 4,
   },
-  statDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: theme.colors.border.light,
-    marginHorizontal: theme.spacing[4],
-  },
-  // Modern Button Grid
-  modernButtonGrid: {
-    flexDirection: 'row',
-    gap: theme.spacing[3],
-  },
-  modernActionButton: {
-    flex: 1,
-    backgroundColor: theme.colors.accent,
-    padding: theme.spacing[3], // Reduced padding
-    borderRadius: theme.spacing[2],
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-    marginHorizontal: theme.spacing[1],
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  modernActionText: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[1],
-    textAlign: 'center',
-  },
-  modernActionSubtext: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
+  profileEditBtn: {
+    padding: theme.spacing[2],
   },
 
-  // Restore Button
-  restoreButton: {
+  // ── What's New ──
+  whatsNewBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.accent,
-    padding: theme.spacing[3],
-    borderRadius: theme.spacing[2],
-    marginTop: theme.spacing[3],
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-  },
-  restoreButtonDisabled: {
-    opacity: 0.5,
-  },
-  restoreButtonTextContainer: {
-    flex: 1,
-    marginLeft: theme.spacing[3],
-  },
-  restoreButtonText: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text.primary,
-    marginBottom: 2,
-  },
-  restoreButtonTextDisabled: {
-    color: theme.colors.text.secondary,
-  },
-  restoreButtonSubtext: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
-  },
-
-  // Settings Grid
-  settingsGrid: {
-    gap: theme.spacing[3],
-  },
-  modernSettingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: theme.spacing[3],
-    backgroundColor: theme.colors.accent,
-    borderRadius: theme.spacing[2],
-  },
-  settingDetails: {
-    flex: 1,
-  },
-  modernSettingLabel: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[1],
-  },
-  modernSettingValue: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    fontWeight: theme.typography.fontWeight.medium,
-  },
-
-  // Modern About Section
-  modernAboutInfo: {
-    alignItems: 'center',
-    paddingVertical: theme.spacing[4],
-  },
-  appName: {
-    fontSize: theme.typography.fontSize.xl,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[1],
-  },
-  appVersion: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    marginBottom: theme.spacing[4],
-  },
-  appDescription: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 22,
+    gap: theme.spacing[2],
     paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+  },
+  whatsNewTitle: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.white,
+  },
+  whatsNewBody: {
+    padding: theme.spacing[4],
+  },
+  changelogItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: theme.spacing[2],
+    paddingRight: theme.spacing[2],
+  },
+  changelogBullet: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: theme.colors.info,
+    marginTop: 6,
+    marginRight: theme.spacing[3],
+    flexShrink: 0,
+  },
+  changelogText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.primary,
+    lineHeight: 20,
+    flex: 1,
+  },
+  dismissButton: {
+    marginTop: theme.spacing[3],
+    backgroundColor: theme.colors.info,
+    paddingVertical: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.borderRadius.base,
+    alignItems: 'center',
+    alignSelf: 'center',
+  },
+  dismissButtonText: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.white,
   },
 
-  // License Management (existing)
+  // ── Coming soon tag ──
+  comingSoonText: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.gray[400],
+    fontWeight: theme.typography.fontWeight.normal,
+    fontStyle: 'italic',
+  },
+
+  // ── License management ──
+  licenseHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.border.light,
+  },
+  licenseHeaderLabel: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.text.secondary,
+  },
+  addLicenseBtn: {
+    paddingVertical: theme.spacing[1],
+    paddingHorizontal: theme.spacing[3],
+    borderRadius: theme.borderRadius.base,
+    backgroundColor: withAlpha(theme.colors.primary, '14'),
+  },
+  addLicenseBtnText: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.primary,
+  },
+
   licenseCard: {
     padding: theme.spacing[4],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.border.light,
+  },
+  licenseHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: theme.spacing[3],
   },
   licenseInfo: {
     flex: 1,
@@ -1296,6 +1226,15 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text.primary,
     marginBottom: theme.spacing[1],
+  },
+  licenseAuthority: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[1],
+  },
+  licenseNumber: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.secondary,
   },
   licenseStatus: {
     alignItems: 'flex-end',
@@ -1308,7 +1247,10 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.background,
+    color: theme.colors.white,
+  },
+  licenseDetails: {
+    flex: 1,
   },
   licenseDate: {
     fontSize: theme.typography.fontSize.sm,
@@ -1332,6 +1274,12 @@ const styles = StyleSheet.create({
   creditsProgress: {
     height: '100%',
   },
+  licenseActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: theme.spacing[2],
+    marginTop: theme.spacing[2],
+  },
   actionButton: {
     paddingHorizontal: theme.spacing[3],
     paddingVertical: theme.spacing[2],
@@ -1340,11 +1288,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   remindButton: {
-    backgroundColor: theme.colors.purple,
+    backgroundColor: theme.colors.primary,
   },
   remindButtonText: {
     fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.background,
+    color: theme.colors.white,
     fontWeight: theme.typography.fontWeight.medium,
   },
   editButton: {
@@ -1352,7 +1300,7 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.background,
+    color: theme.colors.white,
     fontWeight: theme.typography.fontWeight.medium,
   },
   deleteButton: {
@@ -1365,210 +1313,61 @@ const styles = StyleSheet.create({
     color: theme.colors.error,
     fontWeight: theme.typography.fontWeight.medium,
   },
-
-  // Danger Zone
-  dangerSubtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.gray.dark,
-    textAlign: 'center',
-    marginBottom: theme.spacing[4],
-    lineHeight: 20,
-  },
-  dangerActions: {
-    gap: theme.spacing[3],
-  },
-  dangerButtonSecondary: {
-    backgroundColor: 'transparent',
-    borderColor: '#ff7675',
-    borderWidth: 2,
-    paddingVertical: theme.spacing[3],
-    borderRadius: theme.spacing[2],
+  emptyLicenses: {
     alignItems: 'center',
+    padding: theme.spacing[6],
   },
-  dangerButtonSecondaryText: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.medium,
-    color: '#ff7675',
-  },
-  dangerButtonPrimary: {
-    backgroundColor: '#d63031',
-    paddingVertical: theme.spacing[3],
-    borderRadius: theme.spacing[2],
-    alignItems: 'center',
-    shadowColor: '#d63031',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
-  },
-  dangerButtonPrimaryText: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.background,
-  },
-
-  // bottomSpacing removed - now uses dynamic insets.bottom + 80 inline
-
-  // New License Section Styles (from dashboard)
-  sectionContainer: {
-    paddingHorizontal: theme.spacing[2], // Reduced from [4]
-    marginBottom: theme.spacing[4], // Reduced from [6]
-    backgroundColor: 'transparent', // Let gradient show through
-    paddingVertical: theme.spacing[2], // Reduced from [3]
-  },
-  sectionCard: {
-    padding: 0,
-    borderRadius: theme.spacing[3],
-    overflow: 'hidden',
-    backgroundColor: theme.colors.surface,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  cardHeader: {
-    backgroundColor: theme.colors.accent,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[3],
-  },
-  cardHeaderTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text.primary,
-  },
-  headerButton: {
-    minWidth: 100,
-  },
-  cardContent: {
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing[3],
-  },
-  licenseHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: theme.spacing[3],
-  },
-  licenseDetails: {
-    flex: 1,
-  },
-  licenseAuthority: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    marginBottom: theme.spacing[1],
-  },
-  licenseNumber: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
-  },
-  licenseActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginBottom: theme.spacing[2],
-  },
-  noLicensesContent: {
-    alignItems: 'center',
-  },
-  noLicensesTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[2],
-    textAlign: 'center',
-  },
-  noLicensesSubtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: theme.spacing[4],
-  },
-  // Redesigned Settings styles
-  dangerCard: {
-    borderColor: '#dc2626',
-  },
-  dangerHeaderContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing[2],
-  },
-  // Icon wrappers for proper spacing
-  settingIconWrapper: {
-    marginRight: theme.spacing[3],
-    marginLeft: theme.spacing[1],
-  },
-  aboutIconWrapper: {
-    marginBottom: theme.spacing[3],
-  },
-  profileIconWrapper: {
-    marginRight: theme.spacing[3],
-    marginTop: theme.spacing[1],
-  },
-  comingSoonText: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.gray[400],
-    fontWeight: theme.typography.fontWeight.normal,
-    fontStyle: 'italic',
-  },
-
-  // What's New Section
-  whatsNewCard: {
-    borderColor: '#3b82f6',
-    borderWidth: 1,
-  },
-  whatsNewHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing[2],
-  },
-  whatsNewHeaderTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.white,
-  },
-  changelogItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: theme.spacing[2],
-    paddingRight: theme.spacing[2],
-  },
-  changelogBullet: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#3b82f6',
-    marginTop: 6,
-    marginRight: theme.spacing[3],
-    flexShrink: 0,
-  },
-  changelogText: {
-    fontSize: theme.typography.fontSize.base,
-    color: theme.colors.text.primary,
-    lineHeight: 22,
-    flex: 1,
-  },
-  dismissButton: {
-    marginTop: theme.spacing[3],
-    backgroundColor: '#3b82f6',
-    paddingVertical: theme.spacing[2],
-    paddingHorizontal: theme.spacing[4],
-    borderRadius: theme.spacing[2],
-    alignItems: 'center',
-    alignSelf: 'center',
-  },
-  dismissButtonText: {
+  emptyLicensesTitle: {
     fontSize: theme.typography.fontSize.base,
     fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.white,
+    color: theme.colors.text.primary,
+    marginBottom: theme.spacing[2],
+    textAlign: 'center',
+  },
+  emptyLicensesSubtitle: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+
+  // ── About ──
+  aboutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: theme.spacing[4],
+    paddingBottom: theme.spacing[2],
+  },
+  aboutInfo: {
+    marginLeft: theme.spacing[3],
+  },
+  aboutAppName: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.primary,
+  },
+  aboutVersion: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginTop: 2,
+  },
+  aboutDescription: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    lineHeight: 20,
+    paddingHorizontal: theme.spacing[4],
+    paddingBottom: theme.spacing[4],
+  },
+
+  // ── Danger zone ──
+  dangerCard: {
+    borderWidth: 1,
+    borderColor: withAlpha(theme.colors.error, '30'),
+  },
+  dangerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
   },
 });

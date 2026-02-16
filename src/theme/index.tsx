@@ -1,3 +1,3 @@
-// Export theme tokens and utilities - simplified for backwards compatibility
-export { tokens, getColor } from './tokens';
-export type { ColorToken } from './tokens';
+// Re-export from consolidated theme
+export { tokens, getColor } from '../constants/theme';
+export type { ColorToken } from '../constants/theme';

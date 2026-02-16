@@ -92,8 +92,8 @@ export const CountryScreen: React.FC<Props> = ({ navigation }) => {
                 onPress={() => setSelectedCountry(country)}
                 activeOpacity={0.7}
               >
-                <Card 
-                  variant={selectedCountry === country ? 'selected' : 'outline'}
+                <Card
+                  variant={selectedCountry === country ? 'selected' : 'outlined'}
                   style={styles.countryCard}
                 >
                   <View style={styles.countryContent}>

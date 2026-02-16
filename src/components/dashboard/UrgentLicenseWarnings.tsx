@@ -1,9 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { PremiumCard } from '../common/OnboardingComponents';
+import { Card } from '../common/Card';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
-import { withAlpha } from '../../theme/tokens';
+import { withAlpha } from '../../constants/theme';
 import { LicenseRenewal } from '../../types';
 
 interface UrgentLicenseWarningsProps {
@@ -40,7 +40,7 @@ const UrgentLicenseWarningsComponent: React.FC<UrgentLicenseWarningsProps> = ({
         },
       ]}
     >
-      <PremiumCard style={[
+      <Card variant="elevated" style={[
         styles.urgentWarningCard,
         {
                     shadowOpacity: 0.15,
@@ -60,20 +60,20 @@ const UrgentLicenseWarningsComponent: React.FC<UrgentLicenseWarningsProps> = ({
 
         {urgentRenewals.slice(0, 2).map((license) => {
           const daysUntil = Math.ceil((new Date(license.expirationDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-          let urgencyColor = theme.colors.error;
+          let urgencyColor = theme.colors.error as string;
           let urgencyText = 'Overdue';
 
           if (daysUntil < 0) {
-            urgencyColor = theme.colors.error;
+            urgencyColor = theme.colors.error as string;
             urgencyText = 'Expired';
           } else if (daysUntil <= 7) {
-            urgencyColor = theme.colors.error;
+            urgencyColor = theme.colors.error as string;
             urgencyText = `${daysUntil} days left`;
           } else if (daysUntil <= 30) {
-            urgencyColor = theme.colors.warning;
+            urgencyColor = theme.colors.warning as string;
             urgencyText = `${daysUntil} days left`;
           } else {
-            urgencyColor = theme.colors.primary;
+            urgencyColor = theme.colors.primary as string;
             urgencyText = `${daysUntil} days left`;
           }
 
@@ -119,7 +119,7 @@ const UrgentLicenseWarningsComponent: React.FC<UrgentLicenseWarningsProps> = ({
             </Text>
           </TouchableOpacity>
         )}
-      </PremiumCard>
+      </Card>
     </Animated.View>
   );
 };

@@ -14,8 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
-import { Card, Button, Input, LoadingSpinner, StandardHeader, SvgIcon } from '../../components';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
+import { Input, LoadingSpinner, StandardHeader, SvgIcon } from '../../components';
+import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
 import { ModernDatePicker } from '../../components/common/ModernDatePicker';
 import { theme } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
@@ -237,8 +238,6 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
-      
       <StandardHeader
         title={isEditing ? 'Edit License' : 'Add License'}
         onBackPress={() => navigation.goBack()}
@@ -277,12 +276,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
               },
             ]}
           >
-            <PremiumCard style={[
-              styles.formCard,
-              {
-                                shadowOpacity: 0.15,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.formCard}>
           <View style={styles.formHeader}>
             <Text style={styles.formTitle}>License Information</Text>
             <Text style={styles.formSubtitle}>
@@ -370,14 +364,14 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
 
           {/* Form Actions */}
           <View style={styles.formActions}>
-            <PremiumButton
+            <Button
               title="Cancel"
               onPress={() => navigation.goBack()}
-              variant="secondary"
+              variant="ghost"
               style={styles.button}
             />
-            
-            <PremiumButton
+
+            <Button
               title={isSubmitting ? (isEditing ? 'Updating...' : 'Adding...') : (isEditing ? 'Update License' : 'Add License')}
               onPress={handleSubmit}
               disabled={!isFormValid || isSubmitting}
@@ -393,7 +387,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.loadingText}>{isEditing ? 'Updating license...' : 'Adding license...'}</Text>
             </View>
           )}
-            </PremiumCard>
+            </Card>
           </Animated.View>
 
           {/* Info Card */}
@@ -410,12 +404,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
               },
             ]}
           >
-            <PremiumCard style={[
-              styles.infoCard,
-              {
-                                shadowOpacity: 0.08,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.infoCard}>
           <View style={styles.infoHeader}>
             <SvgIcon name="info" size={20} color={theme.colors.primary} />
             <Text style={styles.infoTitle}>License Tracking</Text>
@@ -424,7 +413,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
             We'll use this information to help you track renewal deadlines and requirements. 
             You can always edit or delete licenses later from the Settings screen.
           </Text>
-            </PremiumCard>
+            </Card>
           </Animated.View>
 
           {/* Bottom spacer */}
@@ -439,7 +428,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent', // Let AnimatedGradientBackground show through
+    backgroundColor: theme.colors.background,
   },
   content: {
     flex: 1,

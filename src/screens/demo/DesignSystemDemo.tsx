@@ -27,8 +27,8 @@ export const DesignSystemDemo: React.FC = () => {
               Cards
             </Text>
             <View style={styles.cardsGrid}>
-              <Card variant="base" style={styles.demoCard}>
-                <CardTitle variant="base">Unselected</CardTitle>
+              <Card variant="elevated" style={styles.demoCard}>
+                <CardTitle>Unselected</CardTitle>
                 <Text style={[styles.cardText, { color: theme.colors.text.secondary }]}>
                   Base card style with subtle shadow
                 </Text>
@@ -41,8 +41,8 @@ export const DesignSystemDemo: React.FC = () => {
                 </Text>
               </Card>
 
-              <Card variant="outline" style={styles.demoCard}>
-                <CardTitle variant="base">Outline</CardTitle>
+              <Card variant="outlined" style={styles.demoCard}>
+                <CardTitle>Outline</CardTitle>
                 <Text style={[styles.cardText, { color: theme.colors.text.secondary }]}>
                   Clean white background with border
                 </Text>

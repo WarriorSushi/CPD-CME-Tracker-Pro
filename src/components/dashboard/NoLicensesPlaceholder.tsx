@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Animated, ViewStyle } from 'react-native';
-import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
+import { Card } from '../common/Card';
+import { Button } from '../common/Button';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
 
@@ -30,7 +31,7 @@ export const NoLicensesPlaceholder: React.FC<NoLicensesPlaceholderProps> = ({
         },
       ]}
     >
-      <PremiumCard style={[
+      <Card variant="elevated" style={[
         styles.noLicensesCard,
         {
                     shadowOpacity: 0.08,
@@ -47,14 +48,14 @@ export const NoLicensesPlaceholder: React.FC<NoLicensesPlaceholderProps> = ({
           <Text style={styles.noLicensesSubtitle}>
             Add your professional licenses to track renewal deadlines and never miss a renewal date.
           </Text>
-          <PremiumButton
+          <Button
             title="Add Your First License"
             onPress={onAddLicense}
             variant="primary"
             style={styles.addEntryButton}
           />
         </View>
-      </PremiumCard>
+      </Card>
     </Animated.View>
   );
 };

@@ -148,7 +148,7 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             ]}>
               <View style={styles.featureIconContainer}>
                 <LinearGradient
-                  colors={['#667EEA', '#764BA2']}
+                  colors={['#3B82F6', '#2563EB']}
                   style={styles.iconGradient}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}

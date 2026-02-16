@@ -30,10 +30,10 @@ const CREDIT_SYSTEMS: {
     title: 'CME Credits', 
     description: 'Continuing Medical Education for physicians and healthcare providers',
     icon: 'medical',
-    colors: ['#667EEA', '#764BA2']
+    colors: ['#3B82F6', '#2563EB']
   },
-  { 
-    value: 'CPD', 
+  {
+    value: 'CPD',
     title: 'CPD Points', 
     description: 'Continuing Professional Development for all healthcare professionals',
     icon: 'book',
@@ -176,7 +176,7 @@ export const CreditSystemScreen: React.FC<Props> = ({ navigation }) => {
           >
             <View style={styles.iconContainer}>
               <LinearGradient
-                colors={['#667EEA', '#764BA2']}
+                colors={['#3B82F6', '#2563EB']}
                 style={styles.headerIcon}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
@@ -253,7 +253,7 @@ export const CreditSystemScreen: React.FC<Props> = ({ navigation }) => {
                     ]}>
                       {selectedSystem === system.value && (
                         <LinearGradient
-                          colors={['#667EEA', '#764BA2']}
+                          colors={['#3B82F6', '#2563EB']}
                           style={styles.radioButtonInner}
                         />
                       )}
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.xl,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#667EEA',
+    shadowColor: '#3B82F6',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   selectedOptionTitle: {
-    color: '#667EEA',
+    color: '#3B82F6',
   },
   optionDescription: {
     fontSize: 12,
@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selectedRadioButton: {
-    borderColor: '#667EEA',
+    borderColor: '#3B82F6',
   },
   radioButtonInner: {
     width: 10,

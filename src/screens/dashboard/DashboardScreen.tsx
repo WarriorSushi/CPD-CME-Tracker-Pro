@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Alert, Animated } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Alert, Animated, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import { useFocusEffect } from '@react-navigation/native';
@@ -29,6 +29,51 @@ type DashboardScreenNavigationProp = BottomTabNavigationProp<MainTabParamList, '
 interface Props {
   navigation: DashboardScreenNavigationProp;
 }
+
+// Quick action pill component
+interface QuickActionPillProps {
+  label: string;
+  iconName: any;
+  onPress: () => void;
+}
+
+const QuickActionPill: React.FC<QuickActionPillProps> = ({ label, iconName, onPress }) => (
+  <TouchableOpacity
+    style={quickActionStyles.pill}
+    onPress={onPress}
+    activeOpacity={0.7}
+    accessibilityRole="button"
+    accessibilityLabel={label}
+  >
+    <SvgIcon name={iconName} size={16} color={theme.colors.primary} />
+    <Text style={quickActionStyles.pillText}>{label}</Text>
+  </TouchableOpacity>
+);
+
+const quickActionStyles = StyleSheet.create({
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    marginRight: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  pillText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: theme.colors.text.primary,
+  },
+});
 
 export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
@@ -264,8 +309,24 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  // Quick action handlers
+  const handleAddEntry = useCallback(async () => {
+    await playButtonTap();
+    (navigation.getParent() as any).navigate('AddCME', { editEntry: undefined });
+  }, [playButtonTap, navigation]);
+
+  const handleUploadCertificate = useCallback(async () => {
+    await playButtonTap();
+    (navigation.getParent() as any).navigate('AddCME', { editEntry: undefined, openCertificatePicker: true });
+  }, [playButtonTap, navigation]);
+
+  const handleAddLicense = useCallback(async () => {
+    await playButtonTap();
+    (navigation.getParent() as any).navigate('AddLicense');
+  }, [playButtonTap, navigation]);
+
   // Computed values
-  const recentEntries = recentCMEEntries.slice(0, 2);
+  const recentEntries = recentCMEEntries.slice(0, 5);
   const upcomingRenewals = getUpcomingRenewals(licenses).slice(0, 2);
   const urgentRenewals = getUrgentLicenseRenewals(licenses);
 
@@ -305,8 +366,6 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
   const dynamicStyles = {
     container: {
       ...styles.container,
-      // Don't add paddingTop - StandardHeader handles safe area insets
-      // AnimatedGradientBackground needs to extend into status bar area
     },
     upperSection: {
       ...styles.upperSection,
@@ -382,12 +441,34 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
                 progressGradient2={progressGradient2}
                 progressGradient3={progressGradient3}
                 progressShadowAnim={progressShadowAnim}
-                onAddEntry={async () => {
-                  await playButtonTap();
-                  (navigation.getParent() as any).navigate('AddCME', { editEntry: undefined });
-                }}
+                onAddEntry={handleAddEntry}
               />
             </Animated.View>
+
+            {/* Quick Actions Row */}
+            <View style={styles.quickActionsContainer}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.quickActionsContent}
+              >
+                <QuickActionPill
+                  label="+ Add Entry"
+                  iconName="pencil"
+                  onPress={handleAddEntry}
+                />
+                <QuickActionPill
+                  label="Upload Certificate"
+                  iconName="camera"
+                  onPress={handleUploadCertificate}
+                />
+                <QuickActionPill
+                  label="Add License"
+                  iconName="shield"
+                  onPress={handleAddLicense}
+                />
+              </ScrollView>
+            </View>
 
             {/* Urgent License Warnings */}
             {urgentRenewals.length > 0 && (
@@ -416,15 +497,6 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
                 />
               </Animated.View>
             )}
-
-            {/* Scroll Indicator with Dividing Line */}
-            <View style={styles.scrollIndicatorContainer}>
-              <View style={styles.arrowRow}>
-                <SvgIcon name="chevron-down" size={20} color={theme.colors.gray[400]} />
-                <SvgIcon name="chevron-down" size={20} color={theme.colors.gray[400]} style={{ marginLeft: theme.spacing[2] }} />
-              </View>
-              <View style={styles.dividerLine} />
-            </View>
 
             {/* Event Reminders Section */}
             <Animated.View
@@ -562,9 +634,16 @@ const styles = StyleSheet.create({
   upperSection: {
     paddingHorizontal: theme.spacing[5],
     paddingTop: theme.spacing[3],
-    paddingBottom: theme.spacing[6],
+    paddingBottom: theme.spacing[4],
     position: 'relative',
     overflow: 'hidden',
+  },
+  quickActionsContainer: {
+    paddingVertical: theme.spacing[3],
+    backgroundColor: 'transparent',
+  },
+  quickActionsContent: {
+    paddingHorizontal: theme.spacing[5],
   },
   sectionContainer: {
     paddingHorizontal: theme.spacing[5],
@@ -583,27 +662,6 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing[4],
     backgroundColor: 'transparent',
   },
-  scrollIndicatorContainer: {
-    alignItems: 'center',
-    marginBottom: theme.spacing[6],
-  },
-  arrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing[1],
-  },
-  dividerLine: {
-    height: 1,
-    backgroundColor: theme.colors.gray[600],
-    width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 3,
-  },
-  // bottomSpacer removed - now uses dynamic insets.bottom + 80 inline
   errorText: {
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.error,

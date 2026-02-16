@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, Animated, ViewStyle } from 'react-native';
-import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
+import { Card } from '../common/Card';
+import { Button } from '../common/Button';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
-import { withAlpha } from '../../theme/tokens';
+import { withAlpha } from '../../constants/theme';
 
 interface EventRemindersSectionProps {
   eventReminders: any[];
@@ -37,13 +38,13 @@ const EventRemindersSectionComponent: React.FC<EventRemindersSectionProps> = ({
         },
       ]}
     >
-      <PremiumCard style={[
+      <Card variant="elevated" style={[
         styles.sectionCard,
         cardShadowStyle
       ]}>
         <View style={styles.cardHeader}>
           <Text style={styles.cardHeaderTitle}>Event Reminders</Text>
-          <PremiumButton
+          <Button
             title="+ Add Reminder"
             onPress={onAddReminder}
             variant="secondary"
@@ -64,20 +65,20 @@ const EventRemindersSectionComponent: React.FC<EventRemindersSectionProps> = ({
                 const today = new Date();
                 const daysUntil = Math.ceil((eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
-                let statusColor = theme.colors.primary;
+                let statusColor = theme.colors.primary as string;
                 let statusText = 'Upcoming';
                 let statusIcon: React.ReactNode = <SvgIcon name="calendar" size={16} color={statusColor} />;
 
                 if (daysUntil < 0) {
-                  statusColor = theme.colors.gray.medium;
+                  statusColor = theme.colors.gray.medium as string;
                   statusText = 'Past';
                   statusIcon = <SvgIcon name="clipboard" size={16} color={statusColor} />;
                 } else if (daysUntil === 0) {
-                  statusColor = theme.colors.error;
+                  statusColor = theme.colors.error as string;
                   statusText = 'Today';
                   statusIcon = <SvgIcon name="fire" size={16} color={statusColor} />;
                 } else if (daysUntil <= 7) {
-                  statusColor = theme.colors.warning;
+                  statusColor = theme.colors.warning as string;
                   statusText = `${daysUntil} days`;
                   statusIcon = <SvgIcon name="clock" size={16} color={statusColor} />;
                 } else {
@@ -85,7 +86,7 @@ const EventRemindersSectionComponent: React.FC<EventRemindersSectionProps> = ({
                 }
 
                 return (
-                  <PremiumCard key={reminder.id} style={styles.reminderCard}>
+                  <Card key={reminder.id} variant="elevated" style={styles.reminderCard}>
                     <View style={styles.reminderCardHeader}>
                       <View style={styles.reminderCardMain}>
                         <View style={[styles.reminderIcon, { backgroundColor: withAlpha(statusColor, '20') }]}>
@@ -105,12 +106,12 @@ const EventRemindersSectionComponent: React.FC<EventRemindersSectionProps> = ({
                         <Text style={styles.reminderStatusText}>{statusText}</Text>
                       </View>
                     </View>
-                  </PremiumCard>
+                  </Card>
                 );
               })}
             </View>
           ) : (
-            <PremiumCard style={styles.remindersPlaceholder}>
+            <Card variant="elevated" style={styles.remindersPlaceholder}>
               <View style={styles.remindersPlaceholderContent}>
                 <SvgIcon
                   name="reminder"
@@ -123,11 +124,11 @@ const EventRemindersSectionComponent: React.FC<EventRemindersSectionProps> = ({
                   Tap the + button above to add reminders for upcoming CME events
                 </Text>
               </View>
-            </PremiumCard>
+            </Card>
           )}
 
         </View>
-      </PremiumCard>
+      </Card>
     </Animated.View>
   );
 };

@@ -3,7 +3,6 @@ import { View, StyleSheet, ScrollView, Animated, KeyboardAvoidingView, Platform,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
-import { AnimatedGradientBackground } from '../common/OnboardingComponents';
 import { StandardHeader } from '../common/StandardHeader';
 import { theme } from '../../constants/theme';
 
@@ -27,11 +26,6 @@ export interface FormContainerProps {
    * Form content
    */
   children: React.ReactNode;
-
-  /**
-   * Enable gradient background (premium style)
-   */
-  gradientBackground?: boolean;
 
   /**
    * Enable entrance animations
@@ -75,7 +69,6 @@ export const FormContainer: React.FC<FormContainerProps> = ({
   showBackButton = true,
   headerAction,
   children,
-  gradientBackground = false,
   animated = true,
   animationDelay = 0,
   footer,
@@ -206,14 +199,6 @@ export const FormContainer: React.FC<FormContainerProps> = ({
       </View>
     </KeyboardAvoidingView>
   );
-
-  if (gradientBackground) {
-    return (
-      <AnimatedGradientBackground>
-        {containerContent}
-      </AnimatedGradientBackground>
-    );
-  }
 
   return <View style={styles.plainBackground}>{containerContent}</View>;
 };

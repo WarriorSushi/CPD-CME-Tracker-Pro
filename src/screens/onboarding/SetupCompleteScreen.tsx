@@ -19,7 +19,7 @@ const NEXT_STEPS = [
     icon: 'pencil' as const,
     title: 'Start tracking your activities',
     description: 'Log your CME sessions, conferences, and learning',
-    colors: ['#667EEA', '#764BA2'],
+    colors: ['#3B82F6', '#2563EB'],
   },
   {
     icon: 'camera' as const,

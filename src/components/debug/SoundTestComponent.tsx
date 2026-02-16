@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { PremiumButton } from '../common/OnboardingComponents';
+import { Button } from '../common/Button';
 import { useSound } from '../../hooks/useSound';
 import { soundManager } from '../../services/sound/SoundManager';
 import { theme } from '../../constants/theme';
@@ -71,7 +71,7 @@ export const SoundTestComponent: React.FC = () => {
             <Text style={styles.testTitle}>{test.title}</Text>
             <Text style={styles.testDescription}>{test.description}</Text>
           </View>
-          <PremiumButton
+          <Button
             title="Play"
             onPress={test.action}
             variant="primary"

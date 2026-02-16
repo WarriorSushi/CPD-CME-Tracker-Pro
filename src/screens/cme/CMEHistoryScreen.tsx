@@ -1,10 +1,10 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  FlatList, 
-  TouchableOpacity, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
   RefreshControl,
   Alert,
   Image,
@@ -15,7 +15,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { Card, Button, Input, LoadingSpinner, StandardHeader, SvgIcon } from '../../components';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
 import { theme } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
 import { CMEStackParamList } from '../../types/navigation';
@@ -32,15 +31,15 @@ interface Props {
 export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   const insets = useSafeAreaInsets();
-  const { 
+  const {
     recentCMEEntries,
-    isLoadingCME, 
+    isLoadingCME,
     refreshCMEData,
     deleteCMEEntry,
     loadAllCMEEntries,
-    user 
+    user
   } = useAppContext();
-  
+
   const { playEntryDelete, playSuccess, playError, playRefresh } = useSound();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,15 +51,10 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   const lastRefreshRef = useRef<number>(0);
   const REFRESH_DEBOUNCE_MS = 3000; // Debounce CME data refresh to 3 seconds
-  
-  // Premium animation values
+
+  // Animation values
   const fadeAnim = useRef(new Animated.Value(1)).current; // Start visible to prevent flash
   const slideAnim = useRef(new Animated.Value(30)).current;
-  const searchCardAnim = useRef(new Animated.Value(1)).current; // Start visible
-  const listAnim = useRef(new Animated.Value(1)).current; // Start visible
-  
-  // Shadow animations (start with subtle shadow to prevent flash)
-  const searchShadowAnim = useRef(new Animated.Value(0)).current;
 
   // Debounced refresh data when screen comes into focus (e.g., returning from edit)
   useFocusEffect(
@@ -68,10 +62,10 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
       const now = Date.now();
       if (now - lastRefreshRef.current > REFRESH_DEBOUNCE_MS) {
         lastRefreshRef.current = now;
-        
+
         const refreshAllData = async () => {
           await refreshCMEData();
-          
+
           // If showing all entries, refresh them too
           if (showAllEntries) {
             try {
@@ -82,22 +76,17 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
             }
           }
         };
-        
+
         refreshAllData();
       }
-      
-      // Premium entrance animations - only animate slide since cards start visible
+
+      // Entrance animation
       Animated.spring(slideAnim, {
         toValue: 0,
         tension: 30,
         friction: 8,
         useNativeDriver: true,
-      }).start(() => {
-        // Add shadows after slide animation finishes
-        setTimeout(() => {
-          searchShadowAnim.setValue(1);
-        }, 100);
-      });
+      }).start();
     }, [refreshCMEData, showAllEntries, loadAllCMEEntries])
   );
 
@@ -117,7 +106,7 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
   // Load all entries when user wants to see more
   const handleLoadAllEntries = useCallback(async () => {
     if (isLoadingAll) return;
-    
+
     setIsLoadingAll(true);
     try {
       const entries = await loadAllCMEEntries();
@@ -134,23 +123,21 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   // Use appropriate entries based on whether we've loaded all
   const entriesToFilter = showAllEntries ? allEntries : recentCMEEntries;
-  
+
   // DATABASE already sorts entries by date_attended DESC (newest first)
 
   // Filter entries based on search and year - DO NOT SORT (database already sorted correctly)
   const filteredEntries = entriesToFilter.filter(entry => {
-    const matchesSearch = !searchQuery || 
+    const matchesSearch = !searchQuery ||
       entry.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       entry.provider.toLowerCase().includes(searchQuery.toLowerCase()) ||
       entry.category.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const entryYear = new Date(entry.dateAttended).getFullYear();
     const matchesYear = entryYear === selectedYear;
 
     return matchesSearch && matchesYear;
   });
-  
-  // Debug: log final filtered entries (should maintain database order)
 
   // Check if we need to show "Load More" button
   // Show if: not showing all entries AND there are recent entries displayed
@@ -160,7 +147,7 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
   const totalCredits = filteredEntries.reduce((sum, entry) => sum + entry.creditsEarned, 0);
 
   // Get available years from entries we have loaded
-  const availableYears = [...new Set(entriesToFilter.map(entry => 
+  const availableYears = [...new Set(entriesToFilter.map(entry =>
     new Date(entry.dateAttended).getFullYear()
   ))].sort((a, b) => b - a);
 
@@ -212,7 +199,7 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
             try {
 
               const success = await deleteCMEEntry(entry.id);
-              
+
               if (success) {
                 // Play delete sound
                 await playEntryDelete();
@@ -222,10 +209,10 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
                   // Remove from allEntries if we're showing all
                   setAllEntries(prev => prev.filter(e => e.id !== entry.id));
                 }
-                
+
                 // Also refresh the context data to ensure consistency
                 await refreshCMEData();
-                
+
                 // Show success message
                 Alert.alert('Success', 'Entry deleted successfully.');
                 await playSuccess();
@@ -247,31 +234,31 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
-      <PremiumCard style={styles.emptyCard}>
+      <Card variant="elevated" style={styles.emptyCard}>
         <View style={styles.emptyIconContainer}>
-          <SvgIcon name="history" size={48} color={theme.colors.purple} />
+          <SvgIcon name="history" size={48} color={theme.colors.primary} />
         </View>
         <Text style={styles.emptyTitle}>No entries found</Text>
         <Text style={styles.emptySubtitle}>
-          {searchQuery 
+          {searchQuery
             ? 'Try adjusting your search criteria'
             : 'Start tracking your continuing education by adding your first entry'
           }
         </Text>
         {!searchQuery && (
-          <PremiumButton
+          <Button
             title="Add First Entry"
             onPress={() => (navigation as any).navigate('AddCME', {})}
             variant="primary"
             style={styles.emptyButton}
           />
         )}
-      </PremiumCard>
+      </Card>
     </View>
   );
 
   const renderEntry = useCallback(({ item }: { item: CMEEntry }) => (
-    <Card variant="entry" style={styles.entryCard}>
+    <Card variant="elevated" style={styles.entryCard}>
       <View style={styles.entryHeader}>
         <View style={styles.entryInfo}>
           <Text style={styles.entryTitle} numberOfLines={2}>
@@ -386,14 +373,12 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
-      
       <StandardHeader
         title="Education History"
         showBackButton={false}
       />
 
-      <Animated.View 
+      <Animated.View
         style={[
           styles.content,
           {
@@ -402,70 +387,65 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
           },
         ]}
       >
-        {/* Search and Stats */}
-        <View>
-          <PremiumCard style={[
-            styles.controls,
-            {
-                            shadowOpacity: 0.08,
-            }
-          ]}>
-        {/* 1. Search bar */}
-        <Input
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder="Search entries..."
-          autoExpand={true}
-          minLines={1}
-          maxLines={2}
-          style={styles.searchInput}
-          accessibilityLabel="Search entries"
-          accessibilityHint="Filter entries by title, provider, or category"
-        />
-        
-        {/* 2. Information bar with stats */}
-        <View style={styles.statsCard}>
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{filteredEntries.length}</Text>
-              <Text style={styles.statLabel}>Entries</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{totalCredits.toFixed(1)}</Text>
-              <Text style={styles.statLabel}>Total {user?.creditSystem ? getCreditPlural(user.creditSystem) : 'Credits'}</Text>
-            </View>
-            {user?.annualRequirement && (
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>
-                  {((totalCredits / user.annualRequirement) * 100).toFixed(0)}%
-                </Text>
-                <Text style={styles.statLabel}>of Annual Goal</Text>
+        {/* Sticky Search and Stats */}
+        <View style={styles.controlsWrapper}>
+          <Card variant="elevated" style={styles.controls}>
+            {/* 1. Search bar */}
+            <Input
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search entries..."
+              autoExpand={true}
+              minLines={1}
+              maxLines={2}
+              style={styles.searchInput}
+              accessibilityLabel="Search entries"
+              accessibilityHint="Filter entries by title, provider, or category"
+            />
+
+            {/* Year Filter Pills - inline with search */}
+            {availableYears.length > 1 && (
+              <View style={styles.yearFilter}>
+                <Text style={styles.yearFilterLabel}>Year:</Text>
+                <View style={styles.yearButtons}>
+                  {availableYears.map(renderYearButton)}
+                </View>
               </View>
             )}
-          </View>
-        </View>
 
-        {/* Year Filter */}
-        {availableYears.length > 1 && (
-          <View style={styles.yearFilter}>
-            <Text style={styles.yearFilterLabel}>Year:</Text>
-            <View style={styles.yearButtons}>
-              {availableYears.map(renderYearButton)}
+            {/* 2. Stats bar */}
+            <View style={styles.statsCard}>
+              <View style={styles.statsRow}>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>{filteredEntries.length}</Text>
+                  <Text style={styles.statLabel}>Entries</Text>
+                </View>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>{totalCredits.toFixed(1)}</Text>
+                  <Text style={styles.statLabel}>Total {user?.creditSystem ? getCreditPlural(user.creditSystem) : 'Credits'}</Text>
+                </View>
+                {user?.annualRequirement && (
+                  <View style={styles.statItem}>
+                    <Text style={styles.statValue}>
+                      {((totalCredits / user.annualRequirement) * 100).toFixed(0)}%
+                    </Text>
+                    <Text style={styles.statLabel}>of Annual Goal</Text>
+                  </View>
+                )}
+              </View>
             </View>
-          </View>
-        )}
-          </PremiumCard>
+          </Card>
         </View>
 
         {/* Entries List */}
-        <View>
+        <View style={{ flex: 1 }}>
       {isLoadingCME ? (
         <View style={styles.loadingContainer}>
           <LoadingSpinner size={40} />
           <Text style={styles.loadingText}>Loading your entries...</Text>
         </View>
       ) : (
-        <View>
+        <View style={{ flex: 1 }}>
           <FlatList
           data={filteredEntries}
           renderItem={renderEntry}
@@ -480,10 +460,10 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
           ListEmptyComponent={renderEmptyState}
-          ListFooterComponent={() => 
+          ListFooterComponent={() =>
             canLoadMore ? (
               <View style={styles.loadMoreContainer}>
-                <PremiumButton
+                <Button
                   title={isLoadingAll ? "Loading..." : "Load All Entries"}
                   onPress={handleLoadAllEntries}
                   disabled={isLoadingAll}
@@ -509,42 +489,41 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent', // Let AnimatedGradientBackground show through
+    backgroundColor: theme.colors.background,
   },
   content: {
     flex: 1,
     paddingHorizontal: theme.spacing[4],
     paddingTop: theme.spacing[2],
   },
-  
-  // Controls - More compact
+
+  // Controls wrapper for sticky positioning
+  controlsWrapper: {
+    zIndex: 1,
+  },
+
+  // Controls - Search + Stats card
   controls: {
     paddingHorizontal: theme.spacing[4],
     paddingTop: theme.spacing[3],
     paddingBottom: theme.spacing[4],
     gap: theme.spacing[3],
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.borderRadius.xl, // Premium card
+    borderRadius: theme.borderRadius.lg,
     marginHorizontal: theme.spacing[1],
     marginBottom: theme.spacing[3],
-    // Shadow will be handled by animation interpolation
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 12,
-    elevation: 0, // Start with no elevation, will be animated
-    shadowOpacity: 0, // Start with no shadow, will be animated
+    ...theme.shadows.card,
   },
   searchInput: {
-    // Input styles applied by component
     marginBottom: theme.spacing[2],
   },
-  
-  // Stats - More compact
+
+  // Stats bar - prominent with primary blue
   statsCard: {
-    paddingVertical: theme.spacing[2], // Reduced from spacing[3]
-    paddingHorizontal: theme.spacing[3], // Reduced from spacing[4]
-    backgroundColor: theme.colors.accent,
-    borderRadius: theme.spacing[2], // Reduced border radius
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.base,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -559,14 +538,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statValue: {
-    fontSize: theme.typography.fontSize.sm, // Reduced from base
+    fontSize: theme.typography.fontSize.base,
     fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.purple,
-    marginBottom: 1, // Reduced margin
+    color: '#FFFFFF',
+    marginBottom: 2,
   },
   statLabel: {
-    fontSize: 10, // Further reduced from xs
-    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.xs,
+    color: 'rgba(255, 255, 255, 0.85)',
     textAlign: 'center',
   },
 
@@ -587,9 +566,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing[2],
   },
   yearButton: {
-    paddingHorizontal: theme.spacing[2],
+    paddingHorizontal: theme.spacing[3],
     paddingVertical: theme.spacing[1],
-    borderRadius: theme.borderRadius.md,
+    borderRadius: theme.borderRadius.full,
     backgroundColor: theme.colors.gray.light,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
@@ -604,7 +583,7 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.medium,
   },
   yearButtonTextActive: {
-    color: theme.colors.background,
+    color: '#FFFFFF',
   },
 
   // Loading
@@ -629,6 +608,7 @@ const styles = StyleSheet.create({
   // Entry Cards
   entryCard: {
     marginBottom: theme.spacing[4],
+    borderRadius: theme.borderRadius.lg,
   },
   entryHeader: {
     flexDirection: 'row',
@@ -710,7 +690,7 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.background,
+    color: '#FFFFFF',
     fontWeight: theme.typography.fontWeight.medium,
   },
   duplicateButton: {
@@ -745,6 +725,7 @@ const styles = StyleSheet.create({
     padding: theme.spacing[6],
     alignItems: 'center',
     backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.lg,
   },
   emptyIconContainer: {
     width: 80,
@@ -797,7 +778,7 @@ const styles = StyleSheet.create({
   certificateThumbnail: {
     width: 40,
     height: 40,
-    borderRadius: theme.spacing[2],
+    borderRadius: theme.borderRadius.base,
     backgroundColor: theme.colors.gray.light,
     marginBottom: theme.spacing[1],
     borderWidth: 1,

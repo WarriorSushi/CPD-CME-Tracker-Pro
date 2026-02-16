@@ -4,8 +4,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, ProgressIndicator, SvgIcon } from '../../components';
 import { FloatingLicenseModal } from '../../components/onboarding/FloatingLicenseModal';
-import { theme } from '../../constants/theme';
-import { tokens } from '../../theme/tokens';
+import { theme, tokens } from '../../constants/theme';
 import { OnboardingStackParamList } from '../../types/navigation';
 
 type LicenseSetupScreenNavigationProp = StackNavigationProp<OnboardingStackParamList, 'LicenseSetup'>;

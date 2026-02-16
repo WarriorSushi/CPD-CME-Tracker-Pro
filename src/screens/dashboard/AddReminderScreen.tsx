@@ -18,7 +18,6 @@ import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { StandardHeader } from '../../components/common/StandardHeader';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
 import { ModernDatePicker } from '../../components/common/ModernDatePicker';
 import { SvgIcon } from '../../components/common/SvgIcon';
 import { theme } from '../../constants/theme';
@@ -143,8 +142,6 @@ export const AddReminderScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
-      
       <StandardHeader
         title="Add Event Reminder"
         onBackPress={() => navigation.goBack()}
@@ -183,12 +180,7 @@ export const AddReminderScreen: React.FC<Props> = ({ navigation }) => {
               },
             ]}
           >
-            <PremiumCard style={[
-              styles.formCard,
-              {
-                                shadowOpacity: 0.15,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.formCard}>
           <View style={styles.formHeader}>
             <Text style={styles.formTitle}>Event Details</Text>
             <Text style={styles.formSubtitle}>
@@ -225,14 +217,14 @@ export const AddReminderScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Form Actions */}
           <View style={styles.formActions}>
-            <PremiumButton
+            <Button
               title="Cancel"
               onPress={() => navigation.goBack()}
               variant="secondary"
               style={styles.button}
             />
-            
-            <PremiumButton
+
+            <Button
               title={isSubmitting ? 'Adding...' : 'Save'}
               onPress={handleSubmit}
               disabled={!isFormValid || isSubmitting}
@@ -241,7 +233,7 @@ export const AddReminderScreen: React.FC<Props> = ({ navigation }) => {
               loading={isSubmitting}
             />
           </View>
-            </PremiumCard>
+            </Card>
           </Animated.View>
 
           {/* Info Card */}
@@ -258,12 +250,7 @@ export const AddReminderScreen: React.FC<Props> = ({ navigation }) => {
               },
             ]}
           >
-            <PremiumCard style={[
-              styles.infoCard,
-              {
-                                shadowOpacity: 0.08,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.infoCard}>
           <View style={styles.infoHeader}>
             <SvgIcon name="calendar" size={20} color={theme.colors.primary} />
             <Text style={styles.infoTitle}>Event Reminders</Text>
@@ -275,7 +262,7 @@ export const AddReminderScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.infoNote}>
             Note: Push notifications for reminders will be available in a future update.
           </Text>
-            </PremiumCard>
+            </Card>
           </Animated.View>
 
           {/* Bottom spacer */}
@@ -290,7 +277,7 @@ export const AddReminderScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent', // Let AnimatedGradientBackground show through
+    backgroundColor: theme.colors.background,
   },
   content: {
     flex: 1,

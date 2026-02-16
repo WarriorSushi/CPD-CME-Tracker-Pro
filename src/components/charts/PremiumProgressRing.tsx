@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../constants/theme';
-import { withAlpha } from '../../theme/tokens';
+import { withAlpha } from '../../constants/theme';
 
 interface PremiumProgressRingProps {
   size?: number;

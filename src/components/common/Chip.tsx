@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, StyleSheet, ViewStyle, TextStyle, View } from 'react-native';
 import { PressableFX } from './PressableFX';
 import { theme } from '../../constants/theme';
-import { withAlpha } from '../../theme/tokens';
+import { withAlpha } from '../../constants/theme';
 
 export interface ChipProps {
   label: string;

@@ -134,12 +134,12 @@ export const Input = React.memo<InputProps>(({
 
   const animatedBorderStyle = useAnimatedStyle(() => {
     // Error state takes priority over focus state
-    let borderColor = theme.colors.border.light;
+    let borderColor = theme.colors.border.light as string;
 
     if (errorAnimation.value > 0) {
-      borderColor = theme.colors.error;
+      borderColor = theme.colors.error as string;
     } else if (focusAnimation.value > 0) {
-      borderColor = theme.colors.primary;
+      borderColor = theme.colors.primary as string;
     }
 
     return {

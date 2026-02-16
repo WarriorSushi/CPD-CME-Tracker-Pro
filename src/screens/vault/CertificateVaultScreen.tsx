@@ -1,9 +1,9 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  FlatList, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
   TouchableOpacity,
   RefreshControl,
   Alert,
@@ -19,8 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'expo-camera';
 
 import { Card, Button, LoadingSpinner, Input, StandardHeader, SvgIcon } from '../../components';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
-import { theme } from '../../constants/theme';
+import { theme, withAlpha } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
 import { Certificate } from '../../types';
 import { SUPPORTED_FILE_TYPES, MAX_FILE_SIZES, FILE_PATHS } from '../../constants';
@@ -28,7 +27,10 @@ import { ThumbnailService } from '../../services/thumbnailService';
 import { databaseOperations } from '../../services/database';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = (width - 20 * 3) / 2; // theme.spacing[5] = 20px
+const GRID_GAP = theme.spacing[3]; // 12px gap between cards
+const GRID_PADDING = theme.spacing[4]; // 16px horizontal padding
+const CARD_WIDTH = (width - GRID_PADDING * 2 - GRID_GAP) / 2;
+const CARD_HEIGHT = 200; // Consistent card height
 
 interface Props {
   navigation?: any; // We'll need navigation to go to AddCME screen
@@ -37,39 +39,29 @@ interface Props {
 export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { certificates, isLoadingCertificates, refreshCertificates, refreshCMEData } = useAppContext();
-  
+
   const [refreshing, setRefreshing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [cameraPermission, setCameraPermission] = useState<boolean | null>(null);
   const [isScanning, setIsScanning] = useState(false);
-  
-  // Premium animation values
+
+  // Animation values
   const fadeAnim = useRef(new Animated.Value(1)).current; // Start visible to prevent flash
   const slideAnim = useRef(new Animated.Value(30)).current;
-  const headerCardAnim = useRef(new Animated.Value(1)).current; // Start visible
-  const gridAnim = useRef(new Animated.Value(1)).current; // Start visible
-  
-  // Shadow animations (start with subtle shadow to prevent flash)
-  const headerShadowAnim = useRef(new Animated.Value(0)).current;
 
   // Check camera permissions on mount
   useFocusEffect(
     useCallback(() => {
       refreshCertificates();
       checkCameraPermissions();
-      
-      // Premium entrance animations - only animate slide since cards start visible
+
+      // Entrance animation
       Animated.spring(slideAnim, {
         toValue: 0,
         tension: 30,
         friction: 8,
         useNativeDriver: true,
-      }).start(() => {
-        // Add shadows after slide animation finishes
-        setTimeout(() => {
-          headerShadowAnim.setValue(1);
-        }, 100);
-      });
+      }).start();
     }, [refreshCertificates])
   );
 
@@ -144,7 +136,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
       // Create certificates directory if it doesn't exist
       const certificatesDir = `${FileSystem.documentDirectory}${FILE_PATHS.CERTIFICATES}`;
       const dirInfo = await FileSystem.getInfoAsync(certificatesDir);
-      
+
       if (!dirInfo.exists) {
         await FileSystem.makeDirectoryAsync(certificatesDir, { intermediates: true });
       }
@@ -216,7 +208,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
       }
 
       const file = result.assets[0];
-      
+
       // Check file size
       const isImageType = file.mimeType && SUPPORTED_FILE_TYPES.IMAGES.includes(file.mimeType as any);
       const maxSize = isImageType ? MAX_FILE_SIZES.IMAGE : MAX_FILE_SIZES.DOCUMENT;
@@ -232,7 +224,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
       // Create certificates directory if it doesn't exist
       const certificatesDir = `${FileSystem.documentDirectory}${FILE_PATHS.CERTIFICATES}`;
       const dirInfo = await FileSystem.getInfoAsync(certificatesDir);
-      
+
       if (!dirInfo.exists) {
         await FileSystem.makeDirectoryAsync(certificatesDir, { intermediates: true });
       }
@@ -276,7 +268,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
       };
 
       const addResult = await databaseOperations.certificates.addCertificate(certificateData);
-      
+
       if (addResult.success) {
 
         Alert.alert('Success', 'Certificate uploaded successfully!');
@@ -314,16 +306,16 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
                 // Use a workaround to clear certificate references
                 const allEntries = await databaseOperations.cme.getAllEntries();
                 if (allEntries.success && allEntries.data) {
-                  const entriesToUpdate = allEntries.data.filter(entry => 
+                  const entriesToUpdate = allEntries.data.filter(entry =>
                     entry.certificatePath === certificate.filePath
                   );
-                  
+
                   for (const entry of entriesToUpdate) {
-                    await databaseOperations.cme.updateEntry(entry.id, { 
-                      certificatePath: undefined 
+                    await databaseOperations.cme.updateEntry(entry.id, {
+                      certificatePath: undefined
                     });
                   }
-                  
+
                   if (entriesToUpdate.length > 0) {
 
                   }
@@ -334,7 +326,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
 
               // Delete from database
               const deleteResult = await databaseOperations.certificates.deleteCertificate(certificate.id);
-              
+
               if (!deleteResult.success) {
                 Alert.alert('Error', 'Failed to delete certificate from database.');
                 return;
@@ -354,7 +346,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
                   if (typeof certificate.thumbnailPath === 'object' && (certificate.thumbnailPath as any).thumbnailUri) {
                     thumbnailUri = (certificate.thumbnailPath as any).thumbnailUri;
                   }
-                  
+
                   const thumbnailInfo = await FileSystem.getInfoAsync(thumbnailUri);
                   if (thumbnailInfo.exists) {
                     await FileSystem.deleteAsync(thumbnailUri);
@@ -370,7 +362,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
                 refreshCertificates(),
                 refreshCMEData() // Refresh CME data to remove thumbnails from entries
               ]);
-              
+
               Alert.alert('Success', 'Certificate deleted successfully!');
             } catch (error) {
       __DEV__ && console.error('Error deleting certificate:', error);
@@ -386,7 +378,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
     try {
       // Check if file still exists
       const fileInfo = await FileSystem.getInfoAsync(certificate.filePath);
-      
+
       if (!fileInfo.exists) {
         Alert.alert('Error', 'Certificate file not found.');
         return;
@@ -402,60 +394,57 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
-      <PremiumCard style={styles.emptyCard}>
+      <Card style={styles.emptyCard}>
         <View style={styles.emptyIconContainer}>
-          <SvgIcon name="files" size={48} color={theme.colors.purple} />
+          <SvgIcon name="files" size={48} color={theme.colors.primary} />
         </View>
-        <Text style={styles.emptyTitle}>No certificates yet</Text>
+        <Text style={styles.emptyTitle}>Your vault is empty</Text>
         <Text style={styles.emptySubtitle}>
-          Upload your first certificate to get started
+          Upload certificates from your camera, gallery, or files to keep them organized and secure.
         </Text>
-        <PremiumButton
+        <Button
           title="Upload Certificate"
           onPress={handleUploadCertificate}
           variant="primary"
+          size="md"
           style={styles.emptyButton}
           loading={isUploading}
         />
-      </PremiumCard>
+      </Card>
     </View>
   );
 
   const renderCertificate = ({ item, index }: { item: Certificate; index: number }) => {
     const isImage = SUPPORTED_FILE_TYPES.IMAGES.includes(item.mimeType as any);
-    
-    // Improved masonry heights with better distribution
-    const heightVariations = [200, 240, 280, 320, 180, 260, 300, 220];
-    const cardHeight = heightVariations[index % heightVariations.length];
-    const imageHeight = cardHeight * 0.75; // Slightly more space for image
-    
+
     return (
       <TouchableOpacity
-        style={[styles.masonryCard, { height: cardHeight }]}
+        style={styles.gridCard}
         onPress={() => handleViewCertificate(item)}
         accessibilityRole="button"
         accessibilityLabel={`View certificate ${item.fileName.replace(/\.[^/.]+$/, "")}`}
+        activeOpacity={0.85}
       >
-        <PremiumCard style={[styles.masonryContent, { height: cardHeight }]}>
+        <View style={styles.gridCardInner}>
           {/* Certificate Preview */}
-          <View style={[styles.masonryPreview, { height: imageHeight }]}>
+          <View style={styles.gridPreview}>
             {isImage ? (
-              <Image 
+              <Image
                 source={{ uri: item.filePath }}
-                style={styles.masonryImage}
+                style={styles.gridImage}
                 resizeMode="cover"
               />
             ) : (
-              <View style={styles.masonryPdfPreview}>
-                <SvgIcon name="document" size={28} color={theme.colors.primary} style={styles.masonryPdfIcon} />
-                <Text style={styles.masonryPdfLabel}>
+              <View style={styles.gridPdfPreview}>
+                <SvgIcon name="document" size={28} color={theme.colors.primary} style={styles.gridPdfIcon} />
+                <Text style={styles.gridPdfLabel}>
                   {item.mimeType === 'application/pdf' ? 'PDF' : 'DOC'}
                 </Text>
               </View>
             )}
-            
-            {/* Overlay actions */}
-            <View style={styles.masonryOverlay}>
+
+            {/* Overlay with info and delete */}
+            <View style={styles.gridOverlay}>
               <TouchableOpacity
                 style={styles.overlayDeleteButton}
                 onPress={(e) => {
@@ -465,43 +454,41 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityLabel={`Delete certificate ${item.fileName.replace(/\.[^/.]+$/, "")}`}
               >
-                <SvgIcon name="trash" size={20} color="#FFFFFF" />
+                <SvgIcon name="trash" size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
-          </View>
 
-          {/* Certificate Info */}
-          <View style={styles.masonryInfo}>
-            <Text style={styles.masonryName} numberOfLines={1}>
-              {item.fileName.replace(/\.[^/.]+$/, "")} {/* Remove extension */}
-            </Text>
-            <View style={styles.masonryMetaRow}>
-              <Text style={styles.masonrySize}>
-                {(item.fileSize / 1024).toFixed(0)}KB
+            {/* Bottom overlay info bar */}
+            <View style={styles.gridInfoOverlay}>
+              <Text style={styles.gridInfoName} numberOfLines={1}>
+                {item.fileName.replace(/\.[^/.]+$/, "")}
               </Text>
-              <Text style={styles.masonryDate}>
-                {new Date(item.createdAt).toLocaleDateString('en-US', { 
-                  month: 'short', 
-                  day: 'numeric' 
-                })}
-              </Text>
+              <View style={styles.gridInfoMeta}>
+                <Text style={styles.gridInfoSize}>
+                  {(item.fileSize / 1024).toFixed(0)}KB
+                </Text>
+                <Text style={styles.gridInfoDate}>
+                  {new Date(item.createdAt).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric'
+                  })}
+                </Text>
+              </View>
             </View>
           </View>
-        </PremiumCard>
+        </View>
       </TouchableOpacity>
     );
   };
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
-      
       <StandardHeader
         title="Certificate Vault"
         showBackButton={false}
       />
-      
-      <Animated.View 
+
+      <Animated.View
         style={[
           styles.content,
           {
@@ -515,108 +502,92 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.subtitle}>Store and manage your certificates securely</Text>
         </View>
 
-        {/* Prominent Add Section */}
-        <View>
-          <PremiumCard style={[
-            styles.prominentAddSection,
-            {
-                            shadowOpacity: 0.08,
-            }
-          ]}>
-        <View style={styles.addSectionTitleContainer}>
-          <Text style={styles.addSectionTitle}>Add Certificate</Text>
-        </View>
-        <View style={styles.addButtonsRow}>
-          <TouchableOpacity
-            style={[styles.addButton]}
-            onPress={handleCameraPress}
-            disabled={isScanning}
-            accessibilityRole="button"
-            accessibilityLabel="Take photo of certificate"
-            accessibilityState={{ disabled: isScanning, busy: isScanning }}
-          >
-            <SvgIcon
-              name="camera"
-              size={16}
-              color="#FFFFFF"
-              style={styles.addButtonIconSvg}
-            />
-            <Text style={styles.addButtonText}>Camera</Text>
-            {isScanning && <LoadingSpinner size={12} />}
-          </TouchableOpacity>
+        {/* Upload Actions Section */}
+        <Card style={styles.uploadSection}>
+          <Text style={styles.uploadSectionTitle}>Add Certificate</Text>
+          <View style={styles.uploadButtonsRow}>
+            <TouchableOpacity
+              style={styles.uploadButton}
+              onPress={handleCameraPress}
+              disabled={isScanning}
+              accessibilityRole="button"
+              accessibilityLabel="Take photo of certificate"
+              accessibilityState={{ disabled: isScanning, busy: isScanning }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.uploadButtonIconWrap}>
+                <SvgIcon name="camera" size={20} color={theme.colors.primary} />
+              </View>
+              <Text style={styles.uploadButtonLabel}>Camera</Text>
+              {isScanning && <LoadingSpinner size={14} />}
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.addButton]}
-            onPress={handleGalleryPress}
-            disabled={isScanning}
-            accessibilityRole="button"
-            accessibilityLabel="Choose certificate from gallery"
-            accessibilityState={{ disabled: isScanning }}
-          >
-            <SvgIcon
-              name="gallery"
-              size={16}
-              color="#FFFFFF"
-              style={styles.addButtonIconSvg}
-            />
-            <Text style={styles.addButtonText}>Gallery</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.uploadButton}
+              onPress={handleGalleryPress}
+              disabled={isScanning}
+              accessibilityRole="button"
+              accessibilityLabel="Choose certificate from gallery"
+              accessibilityState={{ disabled: isScanning }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.uploadButtonIconWrap}>
+                <SvgIcon name="gallery" size={20} color={theme.colors.primary} />
+              </View>
+              <Text style={styles.uploadButtonLabel}>Gallery</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.addButton]}
-            onPress={handleUploadCertificate}
-            disabled={isUploading}
-            accessibilityRole="button"
-            accessibilityLabel="Upload certificate from files"
-            accessibilityState={{ disabled: isUploading, busy: isUploading }}
-          >
-            <SvgIcon
-              name="files"
-              size={16}
-              color="#FFFFFF"
-              style={styles.addButtonIconSvg}
-            />
-            <Text style={styles.addButtonText}>Files</Text>
-            {isUploading && <LoadingSpinner size={12} />}
-          </TouchableOpacity>
-        </View>
-        
-        {/* Tiny stats moved to bottom right */}
-        <View style={styles.tinyStats}>
-          <Text style={styles.tinyStatsText}>
-            {certificates?.length || 0} certificates - {((certificates || []).reduce((sum, cert) => sum + cert.fileSize, 0) / 1024 / 1024).toFixed(1)}MB used
-          </Text>
-        </View>
-          </PremiumCard>
-        </View>
+            <TouchableOpacity
+              style={styles.uploadButton}
+              onPress={handleUploadCertificate}
+              disabled={isUploading}
+              accessibilityRole="button"
+              accessibilityLabel="Upload certificate from files"
+              accessibilityState={{ disabled: isUploading, busy: isUploading }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.uploadButtonIconWrap}>
+                <SvgIcon name="files" size={20} color={theme.colors.primary} />
+              </View>
+              <Text style={styles.uploadButtonLabel}>Files</Text>
+              {isUploading && <LoadingSpinner size={14} />}
+            </TouchableOpacity>
+          </View>
+
+          {/* Stats line */}
+          <View style={styles.statsRow}>
+            <Text style={styles.statsText}>
+              {certificates?.length || 0} certificate{(certificates?.length || 0) !== 1 ? 's' : ''} — {((certificates || []).reduce((sum, cert) => sum + cert.fileSize, 0) / 1024 / 1024).toFixed(1)}MB used
+            </Text>
+          </View>
+        </Card>
 
         {/* Certificates Grid */}
-        <View>
-      {isLoadingCertificates ? (
-        <View style={styles.loadingContainer}>
-          <LoadingSpinner size={40} />
-          <Text style={styles.loadingText}>Loading certificates...</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={certificates}
-          renderItem={renderCertificate}
-          keyExtractor={(item) => item.id.toString()}
-          numColumns={2}
-          contentContainerStyle={[styles.masonryList, { paddingBottom: insets.bottom + 80 }]}
-          showsVerticalScrollIndicator={false}
-          initialNumToRender={6}
-          maxToRenderPerBatch={4}
-          windowSize={5}
-          removeClippedSubviews={true}
-          key={certificates?.length || 0} // Force re-render for masonry
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          ListEmptyComponent={renderEmptyState}
-          columnWrapperStyle={styles.masonryRow}
-        />
-      )}
+        <View style={styles.gridContainer}>
+          {isLoadingCertificates ? (
+            <View style={styles.loadingContainer}>
+              <LoadingSpinner size={40} />
+              <Text style={styles.loadingText}>Loading certificates...</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={certificates}
+              renderItem={renderCertificate}
+              keyExtractor={(item) => item.id.toString()}
+              numColumns={2}
+              contentContainerStyle={[styles.gridList, { paddingBottom: insets.bottom + 80 }]}
+              showsVerticalScrollIndicator={false}
+              initialNumToRender={6}
+              maxToRenderPerBatch={4}
+              windowSize={5}
+              removeClippedSubviews={true}
+              refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+              }
+              ListEmptyComponent={renderEmptyState}
+              columnWrapperStyle={styles.gridRow}
+            />
+          )}
         </View>
 
       </Animated.View>
@@ -627,18 +598,16 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent', // Let AnimatedGradientBackground show through
+    backgroundColor: theme.colors.background, // #FFF5EE warm seashell
   },
   content: {
     flex: 1,
-    paddingHorizontal: theme.spacing[2],
   },
-  
+
   // Subtitle
   subtitleSection: {
     paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[3],
-    backgroundColor: theme.colors.accent,
   },
   subtitle: {
     fontSize: theme.typography.fontSize.sm,
@@ -646,63 +615,55 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Compact Add Section
-  prominentAddSection: {
+  // Upload Section
+  uploadSection: {
     marginHorizontal: theme.spacing[4],
-    marginVertical: theme.spacing[2],
-    padding: theme.spacing[3],
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.spacing[3],
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+    marginBottom: theme.spacing[3],
+    padding: theme.spacing[4],
   },
-  addSectionTitleContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing[2],
-  },
-  addSectionTitle: {
-    fontSize: theme.typography.fontSize.sm,
+  uploadSectionTitle: {
+    fontSize: theme.typography.fontSize.base,
     fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: theme.spacing[3],
   },
-  addButtonsRow: {
+  uploadButtonsRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    gap: theme.spacing[2],
-    marginBottom: theme.spacing[2],
+    gap: theme.spacing[3],
+    marginBottom: theme.spacing[3],
   },
-  addButton: {
+  uploadButton: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: theme.spacing[2],
+    paddingVertical: theme.spacing[3],
     paddingHorizontal: theme.spacing[2],
-    borderRadius: theme.spacing[2],
-    backgroundColor: theme.colors.purple,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 3,
-    marginBottom: 2,
+    borderRadius: theme.borderRadius.base, // 8px
+    backgroundColor: theme.colors.sectionBg,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
   },
-  addButtonIconSvg: {
-    marginBottom: 4, // Reduced margin
+  uploadButtonIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: withAlpha(theme.colors.primary, '18'),
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: theme.spacing[2],
   },
-  addButtonText: {
-    fontSize: 9,
+  uploadButtonLabel: {
+    fontSize: theme.typography.fontSize.xs, // 12px minimum
     fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.white,
+    color: theme.colors.text.primary,
     textAlign: 'center',
   },
-  tinyStats: {
-    alignSelf: 'flex-end',
+  statsRow: {
+    alignItems: 'flex-end',
   },
-  tinyStatsText: {
-    fontSize: 10,
+  statsText: {
+    fontSize: theme.typography.fontSize.micro, // 10px
     color: theme.colors.text.secondary,
     fontWeight: theme.typography.fontWeight.medium,
     fontStyle: 'italic',
@@ -721,106 +682,100 @@ const styles = StyleSheet.create({
     color: theme.colors.text.secondary,
   },
 
-  // Masonry List
-  masonryList: {
-    paddingHorizontal: theme.spacing[2], // Reduced padding for tighter layout
+  // Grid
+  gridContainer: {
+    flex: 1,
+  },
+  gridList: {
+    paddingHorizontal: GRID_PADDING,
     paddingTop: theme.spacing[2],
     paddingBottom: theme.spacing[4],
   },
-  masonryRow: {
+  gridRow: {
     justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing[1], // Reduced padding
-  },
-  masonyVerticalSpacer: {
-    height: theme.spacing[2], // Reduced spacing between rows
+    marginBottom: GRID_GAP,
   },
 
-  // Masonry Certificate Cards
-  masonryCard: {
-    width: (width - theme.spacing[2] * 2 - theme.spacing[1] * 2 - theme.spacing[2]) / 2,
-    marginBottom: theme.spacing[2],
-    marginHorizontal: theme.spacing[1],
+  // Grid Certificate Cards
+  gridCard: {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
   },
-  masonryContent: {
+  gridCardInner: {
+    flex: 1,
     backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.lg, // 12px
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 4,
-    borderRadius: theme.spacing[3],
+    ...theme.shadows.card,
   },
-  masonryPreview: {
+  gridPreview: {
+    flex: 1,
     position: 'relative',
-    borderTopLeftRadius: theme.borderRadius.md,
-    borderTopRightRadius: theme.borderRadius.md,
     overflow: 'hidden',
   },
-  masonryImage: {
+  gridImage: {
     width: '100%',
     height: '100%',
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
   },
-  masonryPdfPreview: {
+  gridPdfPreview: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: theme.colors.accent,
+    backgroundColor: theme.colors.sectionBg,
   },
-  masonryPdfIcon: {
+  gridPdfIcon: {
     marginBottom: theme.spacing[1],
   },
-  masonryPdfLabel: {
+  gridPdfLabel: {
     fontSize: theme.typography.fontSize.xs,
     color: theme.colors.text.secondary,
     fontWeight: theme.typography.fontWeight.medium,
   },
-  
-  // Masonry Overlay
-  masonryOverlay: {
+
+  // Overlay
+  gridOverlay: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    padding: theme.spacing[2],
+    top: theme.spacing[2],
+    right: theme.spacing[2],
   },
   overlayDeleteButton: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  overlayDeleteText: {
-    fontSize: 12,
-  },
 
-  // Masonry Info
-  masonryInfo: {
-    padding: theme.spacing[3],
-    backgroundColor: theme.colors.surface,
+  // Bottom info overlay on image
+  gridInfoOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingVertical: theme.spacing[2],
+    paddingHorizontal: theme.spacing[3],
+    backgroundColor: 'rgba(0,0,0,0.55)',
   },
-  masonryName: {
-    fontSize: theme.typography.fontSize.sm,
+  gridInfoName: {
+    fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[2],
+    color: '#FFFFFF',
+    marginBottom: 2,
   },
-  masonryMetaRow: {
+  gridInfoMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  masonrySize: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
+  gridInfoSize: {
+    fontSize: theme.typography.fontSize.micro,
+    color: 'rgba(255,255,255,0.8)',
     fontWeight: theme.typography.fontWeight.medium,
   },
-  masonryDate: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.primary,
+  gridInfoDate: {
+    fontSize: theme.typography.fontSize.micro,
+    color: 'rgba(255,255,255,0.8)',
     fontWeight: theme.typography.fontWeight.medium,
   },
 
@@ -830,17 +785,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: theme.spacing[4],
+    paddingTop: theme.spacing[8],
   },
   emptyCard: {
     padding: theme.spacing[6],
     alignItems: 'center',
-    backgroundColor: theme.colors.surface,
+    width: '100%',
   },
   emptyIconContainer: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: theme.colors.accent,
+    backgroundColor: withAlpha(theme.colors.primary, '15'),
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: theme.spacing[4],
@@ -853,14 +809,15 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing[2],
   },
   emptySubtitle: {
-    fontSize: theme.typography.fontSize.base,
+    fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.secondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: theme.spacing[6],
+    paddingHorizontal: theme.spacing[2],
   },
   emptyButton: {
-    minWidth: 150,
+    minWidth: 180,
   },
 
 });

@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Image, ViewStyle } from 'react-native';
-import { PremiumCard } from '../common/OnboardingComponents';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, Image } from 'react-native';
+import { Card } from '../common/Card';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
 import { getCreditUnit } from '../../utils/creditTerminology';
@@ -23,13 +23,11 @@ const RecentEntriesSectionComponent: React.FC<RecentEntriesSectionProps> = ({
   onViewAll,
   onViewCertificate,
 }) => {
-  const cardShadowStyle: ViewStyle = {
-        shadowOpacity: 0.06,
-  };
-
   if (recentEntries.length === 0) {
     return null;
   }
+
+  const creditUnit = user?.creditSystem ? getCreditUnit(user.creditSystem) : 'Credits';
 
   return (
     <Animated.View
@@ -46,24 +44,19 @@ const RecentEntriesSectionComponent: React.FC<RecentEntriesSectionProps> = ({
         },
       ]}
     >
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Recent Activity</Text>
-        <TouchableOpacity onPress={onViewAll} accessibilityRole="button" accessibilityLabel="View all entries">
-          <Text style={styles.viewAllText}>View All</Text>
-        </TouchableOpacity>
-      </View>
+      <Card variant="elevated" style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Recent Activity</Text>
+          <TouchableOpacity onPress={onViewAll} accessibilityRole="button" accessibilityLabel="View all entries">
+            <Text style={styles.viewAllText}>View All</Text>
+          </TouchableOpacity>
+        </View>
 
-      {recentEntries.map((entry) => (
-        <PremiumCard
-          key={entry.id}
-          style={[
-            styles.activityItem,
-            cardShadowStyle
-          ]}
-        >
-          <View style={styles.activityContent}>
+        {recentEntries.map((entry, index) => (
+          <React.Fragment key={entry.id}>
+            {index > 0 && <View style={styles.separator} />}
             <TouchableOpacity
-              style={styles.activityIconWrapper}
+              style={styles.entryRow}
               onPress={() => {
                 if (entry.certificatePath) {
                   onViewCertificate(entry.certificatePath);
@@ -72,36 +65,42 @@ const RecentEntriesSectionComponent: React.FC<RecentEntriesSectionProps> = ({
               disabled={!entry.certificatePath}
               accessibilityRole="button"
               accessibilityLabel={entry.certificatePath ? `View certificate for ${entry.title}` : entry.title}
-              accessibilityState={{ disabled: !entry.certificatePath }}
+              activeOpacity={entry.certificatePath ? 0.7 : 1}
             >
-              {entry.certificatePath ? (
-                <Image
-                  source={{ uri: entry.certificatePath }}
-                  style={styles.certificateThumbnailDashboard}
-                  resizeMode="cover"
-                />
-              ) : (
-                <SvgIcon name="book" size={24} color={theme.colors.primary} style={styles.activityIcon} />
-              )}
-            </TouchableOpacity>
-            <View style={styles.activityDetails}>
-              <Text style={styles.activityTitle} numberOfLines={1}>
+              {/* Small icon or thumbnail */}
+              <View style={styles.entryIcon}>
+                {entry.certificatePath ? (
+                  <Image
+                    source={{ uri: entry.certificatePath }}
+                    style={styles.entryThumbnail}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <SvgIcon name="book" size={18} color={theme.colors.primary} />
+                )}
+              </View>
+
+              {/* Title - takes up remaining space */}
+              <Text style={styles.entryTitle} numberOfLines={1}>
                 {entry.title}
               </Text>
-              <Text style={styles.activityProvider} numberOfLines={1}>
-                {entry.provider}
+
+              {/* Credits badge */}
+              <Text style={styles.entryCredits}>
+                {entry.creditsEarned} {creditUnit}
               </Text>
-              <Text style={styles.activityDate}>
-                {new Date(entry.dateAttended).toLocaleDateString()}
+
+              {/* Date */}
+              <Text style={styles.entryDate}>
+                {new Date(entry.dateAttended).toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                })}
               </Text>
-            </View>
-            <View style={styles.activityCredits}>
-              <Text style={styles.creditsValue}>{entry.creditsEarned}</Text>
-              <Text style={styles.creditsUnit}>{user?.creditSystem ? getCreditUnit(user.creditSystem) : 'Credits'}</Text>
-            </View>
-          </View>
-        </PremiumCard>
-      ))}
+            </TouchableOpacity>
+          </React.Fragment>
+        ))}
+      </Card>
     </Animated.View>
   );
 };
@@ -111,15 +110,18 @@ const styles = StyleSheet.create({
     marginHorizontal: 0,
     marginBottom: 16,
   },
+  sectionCard: {
+    padding: theme.spacing[4],
+    backgroundColor: theme.colors.surface,
+  },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
-    paddingHorizontal: 4,
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
     color: theme.colors.text.primary,
   },
@@ -128,63 +130,48 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: theme.colors.primary,
   },
-  activityItem: {
-    padding: theme.spacing[4], // List item card padding
-    marginBottom: 12,
-    backgroundColor: '#FFFFFF',
+  separator: {
+    height: 1,
+    backgroundColor: theme.colors.border.light,
+    marginVertical: 0,
   },
-  activityContent: {
+  entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    paddingVertical: 10,
+    gap: 10,
   },
-  activityIconWrapper: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
+  entryIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
     backgroundColor: theme.colors.gray.light,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
   },
-  certificateThumbnailDashboard: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
+  entryThumbnail: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
   },
-  activityIcon: {
-    marginRight: theme.spacing[3],
-  },
-  activityDetails: {
+  entryTitle: {
     flex: 1,
-  },
-  activityTitle: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     color: theme.colors.text.primary,
-    marginBottom: 4,
   },
-  activityProvider: {
+  entryCredits: {
     fontSize: 13,
-    color: theme.colors.text.secondary,
-    marginBottom: 4,
+    fontWeight: '600',
+    color: theme.colors.primary,
+    marginRight: 4,
   },
-  activityDate: {
+  entryDate: {
     fontSize: 12,
     color: theme.colors.text.secondary,
-  },
-  activityCredits: {
-    alignItems: 'flex-end',
-  },
-  creditsValue: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  creditsUnit: {
-    fontSize: 11,
-    color: theme.colors.text.secondary,
-    marginTop: 2,
+    minWidth: 48,
+    textAlign: 'right',
   },
 });
 

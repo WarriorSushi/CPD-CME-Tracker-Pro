@@ -150,12 +150,14 @@ import { StyleProp, ViewStyle, TextStyle } from 'react-native';
 export interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'destructive';
-  size?: 'small' | 'medium' | 'large';
+  variant?: 'primary' | 'secondary' | 'outline' | 'destructive' | 'ghost';
+  size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  enableSound?: boolean;
+  soundVolume?: number;
   accessibilityLabel?: string;
   accessibilityHint?: string;
 }

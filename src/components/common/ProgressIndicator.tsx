@@ -63,10 +63,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 3,
   },
   completedDot: {
-    backgroundColor: '#667EEA',
+    backgroundColor: theme.colors.primary,
   },
   currentDot: {
-    backgroundColor: '#667EEA',
+    backgroundColor: theme.colors.primary,
     transform: [{ scale: 1.3 }],
   },
   pendingDot: {

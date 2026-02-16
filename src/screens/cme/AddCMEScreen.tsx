@@ -21,8 +21,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import { Camera } from 'expo-camera';
 
-import { Button, Card, Input, LoadingSpinner, DatePicker, StandardHeader, SvgIcon } from '../../components';
-import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
+import { Input, LoadingSpinner, DatePicker, StandardHeader, SvgIcon } from '../../components';
+import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
 import { theme } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
 import { MainTabParamList } from '../../types/navigation';
@@ -703,8 +704,6 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <AnimatedGradientBackground />
-      
       <StandardHeader
         title={isEditing ? 'Edit Entry' : 'Add New Entry'}
         onBackPress={() => navigation.goBack()}
@@ -739,12 +738,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
               },
             ]}
           >
-            <PremiumCard style={[
-              styles.formCard,
-              {
-                                shadowOpacity: 0.15,
-              }
-            ]}>
+            <Card variant="elevated" style={styles.formCard}>
           {/* Row 1: Title and Provider */}
           <View style={styles.row}>
             <View style={[styles.fieldContainer, styles.fieldHalf]}>
@@ -900,7 +894,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
             )}
           </View>
-            </PremiumCard>
+            </Card>
           </Animated.View>
 
           {/* Premium Action Buttons */}
@@ -918,14 +912,14 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
               },
             ]}
           >
-            <PremiumButton
+            <Button
               title="Cancel"
-              variant="secondary"
+              variant="ghost"
               onPress={() => navigation.goBack()}
               disabled={isLoading}
               style={styles.cancelButton}
             />
-            <PremiumButton
+            <Button
               title={isEditing ? 'Update' : 'Save'}
               variant="primary"
               onPress={handleSubmit}
