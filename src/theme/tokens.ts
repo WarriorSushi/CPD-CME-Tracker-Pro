@@ -126,6 +126,30 @@ export const tokens = {
 // Temporary passthrough utility if hex strictly needed later
 export const hex = (hsl: string) => hsl;
 
+/**
+ * Safely apply alpha transparency to any color format (HSL or hex).
+ * @param color - HSL string like 'hsl(212 100% 40%)' or hex like '#0066CC'
+ * @param hexAlpha - Two-character hex alpha string (e.g., '40' = ~25%, '80' = ~50%, 'CC' = ~80%)
+ * @returns A valid color string with alpha applied
+ */
+export const withAlpha = (color: string, hexAlpha: string): string => {
+  const alpha = parseInt(hexAlpha, 16) / 255;
+
+  // Handle HSL format: 'hsl(h s% l%)' → 'hsla(h, s%, l%, alpha)'
+  const hslMatch = color.match(/^hsl\(\s*(\d+)\s+(\d+)%\s+(\d+)%\s*\)$/);
+  if (hslMatch) {
+    return `hsla(${hslMatch[1]}, ${hslMatch[2]}%, ${hslMatch[3]}%, ${alpha.toFixed(3)})`;
+  }
+
+  // Handle hex format: '#RRGGBB' → '#RRGGBBAA'
+  if (color.startsWith('#')) {
+    return color + hexAlpha;
+  }
+
+  // Fallback: return as-is (shouldn't happen with our token system)
+  return color;
+};
+
 // Type definitions for better TypeScript support
 export type ColorToken = keyof typeof tokens.color;
 export type RadiusToken = keyof typeof tokens.radius;

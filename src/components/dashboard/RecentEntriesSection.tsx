@@ -4,10 +4,11 @@ import { PremiumCard } from '../common/OnboardingComponents';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
 import { getCreditUnit } from '../../utils/creditTerminology';
+import { CMEEntry, User } from '../../types';
 
 interface RecentEntriesSectionProps {
-  recentEntries: any[];
-  user: any;
+  recentEntries: CMEEntry[];
+  user: User | null;
   recentCardAnim: Animated.Value;
   recentShadowAnim: Animated.Value;
   onViewAll: () => void;
@@ -23,7 +24,7 @@ const RecentEntriesSectionComponent: React.FC<RecentEntriesSectionProps> = ({
   onViewCertificate,
 }) => {
   const cardShadowStyle: ViewStyle = {
-        shadowOpacity: Number(recentShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.06] })),
+        shadowOpacity: 0.06,
   };
 
   if (recentEntries.length === 0) {
@@ -47,7 +48,7 @@ const RecentEntriesSectionComponent: React.FC<RecentEntriesSectionProps> = ({
     >
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Recent Activity</Text>
-        <TouchableOpacity onPress={onViewAll}>
+        <TouchableOpacity onPress={onViewAll} accessibilityRole="button" accessibilityLabel="View all entries">
           <Text style={styles.viewAllText}>View All</Text>
         </TouchableOpacity>
       </View>
@@ -69,6 +70,9 @@ const RecentEntriesSectionComponent: React.FC<RecentEntriesSectionProps> = ({
                 }
               }}
               disabled={!entry.certificatePath}
+              accessibilityRole="button"
+              accessibilityLabel={entry.certificatePath ? `View certificate for ${entry.title}` : entry.title}
+              accessibilityState={{ disabled: !entry.certificatePath }}
             >
               {entry.certificatePath ? (
                 <Image

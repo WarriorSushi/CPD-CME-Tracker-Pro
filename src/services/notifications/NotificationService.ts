@@ -27,6 +27,8 @@ Notifications.setNotificationHandler({
 export class NotificationService {
   private static initialized = false;
   private static isRefreshing = false;
+  private static receivedSubscription: Notifications.EventSubscription | null = null;
+  private static responseSubscription: Notifications.EventSubscription | null = null;
 
   /**
    * Initialize the notification service
@@ -101,17 +103,27 @@ export class NotificationService {
    * Setup notification response handlers
    */
   private static setupNotificationHandlers(): void {
+    // Remove previous subscriptions to prevent memory leaks
+    if (this.receivedSubscription) {
+      this.receivedSubscription.remove();
+      this.receivedSubscription = null;
+    }
+    if (this.responseSubscription) {
+      this.responseSubscription.remove();
+      this.responseSubscription = null;
+    }
+
     // Handle notification received while app is open
-    Notifications.addNotificationReceivedListener(notification => {
+    this.receivedSubscription = Notifications.addNotificationReceivedListener(notification => {
 
     });
 
     // Handle notification tapped
-    Notifications.addNotificationResponseReceivedListener(response => {
+    this.responseSubscription = Notifications.addNotificationResponseReceivedListener(response => {
 
       const { notification } = response;
       const data = notification.request.content.data;
-      
+
       // Handle different action types
       switch (response.actionIdentifier) {
         case 'view_progress':
@@ -170,7 +182,7 @@ export class NotificationService {
     try {
       const hasPermissions = await this.hasPermissions();
       if (!hasPermissions) {
-        console.warn('[WARN] NotificationService: Cannot schedule - no permissions');
+        __DEV__ && console.warn('[WARN] NotificationService: Cannot schedule - no permissions');
         return '';
       }
 

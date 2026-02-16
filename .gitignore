@@ -35,7 +35,13 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
+
+# Service account keys
+play-store-service-account.json
+*.json.bak
 
 # typescript
 *.tsbuildinfo

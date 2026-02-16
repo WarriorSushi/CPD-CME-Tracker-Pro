@@ -57,7 +57,7 @@ export function useImagePicker(options: UseImagePickerOptions = {}) {
 
       return granted;
     } catch (error) {
-      console.error('Failed to request camera permission:', error);
+      __DEV__ && console.error('Failed to request camera permission:', error);
       setCameraPermission(false);
       return false;
     }
@@ -102,7 +102,7 @@ export function useImagePicker(options: UseImagePickerOptions = {}) {
       return null;
     } catch (error) {
       const err = error instanceof Error ? error : new Error('Failed to take photo');
-      console.error('Camera error:', err);
+      __DEV__ && console.error('Camera error:', err);
       onError?.(err);
       Alert.alert('Error', 'Failed to take photo. Please try again.');
       return null;
@@ -152,7 +152,7 @@ export function useImagePicker(options: UseImagePickerOptions = {}) {
       return null;
     } catch (error) {
       const err = error instanceof Error ? error : new Error('Failed to pick image');
-      console.error('Gallery error:', err);
+      __DEV__ && console.error('Gallery error:', err);
       onError?.(err);
       Alert.alert('Error', 'Failed to pick image. Please try again.');
       return null;
@@ -201,7 +201,7 @@ export function useImagePicker(options: UseImagePickerOptions = {}) {
       return null;
     } catch (error) {
       const err = error instanceof Error ? error : new Error('Failed to pick file');
-      console.error('File picker error:', err);
+      __DEV__ && console.error('File picker error:', err);
       onError?.(err);
       Alert.alert('Error', 'Failed to pick file. Please try again.');
       return null;

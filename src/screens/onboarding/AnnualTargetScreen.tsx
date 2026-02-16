@@ -514,9 +514,6 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 6,
   },
-  headerEmoji: {
-    fontSize: 24,
-  },
   title: {
     fontSize: 24,
     fontWeight: '700',

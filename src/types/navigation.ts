@@ -33,6 +33,7 @@ export type MainTabParamList = {
       date?: string;
       credits?: number;
       category?: string;
+      notes?: string;
       certificatePath?: string;
     };
   } | undefined;
@@ -54,7 +55,7 @@ export type TabParamList = {
 export type CMEStackParamList = {
   CMEHistory: undefined;
   CMEDetails: { entryId: number };
-  AddCME: { 
+  AddCME: {
     editEntry?: CMEEntry;
     ocrData?: {
       title?: string;
@@ -62,6 +63,7 @@ export type CMEStackParamList = {
       date?: string;
       credits?: number;
       category?: string;
+      notes?: string;
       certificatePath?: string;
     };
   };

@@ -5,12 +5,14 @@ import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
 import { SimpleProgressRing } from '../charts/SimpleProgressRing';
 import { ProgressAnimatedBackground } from './ProgressAnimatedBackground';
 import { theme } from '../../constants/theme';
+import { withAlpha } from '../../theme/tokens';
 import { getCreditUnit } from '../../utils/creditTerminology';
 import { getProgressColor } from '../../utils/dashboardHelpers';
+import { Progress, User } from '../../types';
 
 interface ProgressCardProps {
-  currentYearProgress: any;
-  user: any;
+  currentYearProgress: Progress | null;
+  user: User | null;
   progressGradient1: Animated.Value;
   progressGradient2: Animated.Value;
   progressGradient3: Animated.Value;
@@ -30,7 +32,7 @@ const StatCapsule: React.FC<StatCapsuleProps> = ({
   value,
   label,
   accentColor = theme.colors.primary,
-  gradientColors = ['#F8F9FA', '#FFFFFF'] as const
+  gradientColors = ['#F8F9FA', theme.colors.surface] as const
 }) => {
   return (
     <View style={styles.capsuleWrapper}>
@@ -76,7 +78,7 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
       <PremiumCard style={[
         styles.progressCard,
         {
-                    shadowOpacity: Number(progressShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] })),
+                    shadowOpacity: 0.12,
         }
       ]}>
         {/* Header */}
@@ -93,12 +95,16 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
         </View>
 
         {/* Progress Ring - Centered and Prominent */}
-        <View style={styles.progressRingSection}>
+        <View
+          style={styles.progressRingSection}
+          accessibilityLabel={`Progress: ${currentYearProgress ? Math.round(currentYearProgress.percentage) : 0} percent complete. ${earnedCredits} of ${goalCredits} ${creditUnit} earned.`}
+          accessibilityRole="progressbar"
+        >
           <SimpleProgressRing
             progress={currentYearProgress ? currentYearProgress.percentage / 100 : 0}
             size={160}
             color={currentYearProgress ? getProgressColor(currentYearProgress.status) : theme.colors.gray.medium}
-            backgroundColor={theme.colors.gray.light + '40'}
+            backgroundColor={withAlpha(theme.colors.gray.light, '40')}
             strokeWidth={12}
             duration={2000}
           />
@@ -110,28 +116,28 @@ const ProgressCardComponent: React.FC<ProgressCardProps> = ({
             <StatCapsule
               value={earnedCredits}
               label={`${creditUnit} Earned`}
-              accentColor="#10B981"
-              gradientColors={['#ECFDF5', '#FFFFFF'] as const}
+              accentColor={theme.colors.emerald}
+              gradientColors={['#ECFDF5', theme.colors.surface] as const}
             />
             <StatCapsule
               value={goalCredits}
               label="Annual Goal"
-              accentColor="#3B82F6"
-              gradientColors={['#EFF6FF', '#FFFFFF'] as const}
+              accentColor={theme.colors.blue}
+              gradientColors={['#EFF6FF', theme.colors.surface] as const}
             />
           </View>
           <View style={styles.statsRow}>
             <StatCapsule
               value={remainingCredits}
               label="Remaining"
-              accentColor="#F59E0B"
-              gradientColors={['#FFFBEB', '#FFFFFF'] as const}
+              accentColor={theme.colors.orange}
+              gradientColors={['#FFFBEB', theme.colors.surface] as const}
             />
             <StatCapsule
               value={daysRemaining}
               label="Days Left"
-              accentColor="#8B5CF6"
-              gradientColors={['#F5F3FF', '#FFFFFF'] as const}
+              accentColor={theme.colors.purple}
+              gradientColors={['#F5F3FF', theme.colors.surface] as const}
             />
           </View>
         </View>
@@ -159,7 +165,7 @@ const styles = StyleSheet.create({
   },
   progressCard: {
     padding: theme.spacing[5],
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   progressHeader: {
     flexDirection: 'row',

@@ -9,6 +9,7 @@ import { AnimatedGradientBackground } from '../../components/common/OnboardingCo
 import { theme } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
 import { MainTabParamList } from '../../types/navigation';
+import { LicenseRenewal } from '../../types';
 import { NotificationService } from '../../services/notifications';
 import { useSound } from '../../hooks/useSound';
 
@@ -207,7 +208,7 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   // Handle setting license reminders
-  const handleSetLicenseReminders = async (license: any) => {
+  const handleSetLicenseReminders = async (license: LicenseRenewal) => {
     try {
       const hasPermissions = await NotificationService.ensurePermissions();
 
@@ -408,7 +409,7 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
                   urgentRenewals={urgentRenewals}
                   remindersCardAnim={remindersShadowAnim}
                   remindersShadowAnim={remindersShadowAnim}
-                  onRenewLicense={(license: any) =>
+                  onRenewLicense={(license: LicenseRenewal) =>
                     (navigation.getParent() as any).navigate('AddLicense', { editLicense: license })
                   }
                   onViewAll={() => navigation.navigate('Settings')}
@@ -532,7 +533,7 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
             )}
 
             {/* Bottom spacer for tab bar */}
-            <View style={styles.bottomSpacer} />
+            <View style={{ height: insets.bottom + 80 }} />
           </ScrollView>
         </LoadingState>
       </View>
@@ -602,9 +603,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 3,
   },
-  bottomSpacer: {
-    height: 100,
-  },
+  // bottomSpacer removed - now uses dynamic insets.bottom + 80 inline
   errorText: {
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.error,

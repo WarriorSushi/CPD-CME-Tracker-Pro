@@ -5,14 +5,14 @@ import {
   StyleSheet,
   SafeAreaView,
   Alert,
-  ScrollView
+  ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  runOnJS
 } from 'react-native-reanimated';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
@@ -29,11 +29,36 @@ interface Props {
   route: CertificateViewerScreenRouteProp;
 }
 
-const AnimatedImage = Animated.createAnimatedComponent(ScrollView);
+/**
+ * Detect MIME type from a file URI based on its extension.
+ */
+const getMimeTypeFromUri = (uri: string): string => {
+  const extension = uri.split('.').pop()?.toLowerCase();
+  switch (extension) {
+    case 'png':
+      return 'image/png';
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'gif':
+      return 'image/gif';
+    case 'webp':
+      return 'image/webp';
+    case 'bmp':
+      return 'image/bmp';
+    case 'pdf':
+      return 'application/pdf';
+    default:
+      return 'image/jpeg';
+  }
+};
 
 export const CertificateViewerScreen: React.FC<Props> = ({ navigation, route }) => {
   const { imageUri } = route.params;
-  
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
 
@@ -58,16 +83,16 @@ export const CertificateViewerScreen: React.FC<Props> = ({ navigation, route }) 
 
   const handleShare = async () => {
     if (!imageUri) return;
-    
+
     try {
       const isAvailable = await Sharing.isAvailableAsync();
       if (!isAvailable) {
         Alert.alert('Sharing not available', 'Sharing is not available on this device.');
         return;
       }
-      
+
       await Sharing.shareAsync(imageUri, {
-        mimeType: 'image/jpeg',
+        mimeType: getMimeTypeFromUri(imageUri),
         dialogTitle: 'Share Certificate',
       });
     } catch (error) {
@@ -100,22 +125,49 @@ export const CertificateViewerScreen: React.FC<Props> = ({ navigation, route }) 
       />
 
       <View style={styles.imageContainer}>
-        <GestureDetector gesture={pinchGesture}>
-          <Animated.View style={styles.imageWrapper}>
-            <Animated.Image
-              source={{ uri: imageUri }}
-              style={[styles.image, imageStyle]}
-              resizeMode="contain"
-            />
-          </Animated.View>
-        </GestureDetector>
+        {hasError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>Unable to load certificate</Text>
+            <Text style={styles.errorSubtext}>
+              The file may be missing or corrupted.
+            </Text>
+            <TouchableOpacity style={styles.errorButton} onPress={handleClose}>
+              <Text style={styles.errorButtonText}>Go Back</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <>
+            {isLoading && (
+              <View style={styles.loadingOverlay}>
+                <ActivityIndicator size="large" color="#FFFFFF" />
+              </View>
+            )}
+            <GestureDetector gesture={pinchGesture}>
+              <Animated.View style={styles.imageWrapper}>
+                <Animated.Image
+                  source={{ uri: imageUri }}
+                  style={[styles.image, imageStyle]}
+                  resizeMode="contain"
+                  onLoadStart={() => setIsLoading(true)}
+                  onLoadEnd={() => setIsLoading(false)}
+                  onError={() => {
+                    setIsLoading(false);
+                    setHasError(true);
+                  }}
+                />
+              </Animated.View>
+            </GestureDetector>
+          </>
+        )}
       </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>
-          Pinch to zoom
-        </Text>
-      </View>
+      {!hasError && (
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            Pinch to zoom
+          </Text>
+        </View>
+      )}
     </SafeAreaView>
   );
 };
@@ -123,7 +175,7 @@ export const CertificateViewerScreen: React.FC<Props> = ({ navigation, route }) 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: theme.colors.black,
   },
   imageContainer: {
     flex: 1,
@@ -141,6 +193,40 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1,
+  },
+  errorContainer: {
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing[6],
+  },
+  errorText: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.white,
+    marginBottom: theme.spacing[2],
+    textAlign: 'center',
+  },
+  errorSubtext: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.gray[400],
+    marginBottom: theme.spacing[6],
+    textAlign: 'center',
+  },
+  errorButton: {
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: theme.spacing[6],
+    paddingVertical: theme.spacing[3],
+    borderRadius: theme.borderRadius.base,
+  },
+  errorButtonText: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.white,
+  },
   footer: {
     paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[3],
@@ -149,7 +235,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.background,
+    color: theme.colors.white,
     opacity: 0.8,
   },
 });

@@ -6,6 +6,18 @@ import { getCreditUnit } from '../utils/creditTerminology';
 import { APP_CONFIG } from '../constants';
 
 /**
+ * Escapes HTML special characters to prevent injection
+ */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+/**
  * Generates HTML styles for professional PDF output
  */
 const getPDFStyles = (): string => {
@@ -277,11 +289,11 @@ export const generateCMEEntriesPDF = async (
       .map(entry => `
         <tr class="entry-row">
           <td>${new Date(entry.dateAttended).toLocaleDateString()}</td>
-          <td><strong>${entry.title}</strong></td>
-          <td>${entry.provider}</td>
-          <td>${entry.category}</td>
+          <td><strong>${escapeHtml(entry.title)}</strong></td>
+          <td>${escapeHtml(entry.provider)}</td>
+          <td>${escapeHtml(entry.category)}</td>
           <td style="text-align: center;"><strong>${entry.creditsEarned}</strong></td>
-          <td style="font-size: 9pt;">${entry.notes || '-'}</td>
+          <td style="font-size: 9pt;">${escapeHtml(entry.notes || '-')}</td>
         </tr>
       `)
       .join('');
@@ -296,8 +308,8 @@ export const generateCMEEntriesPDF = async (
       .sort(([, a], [, b]) => b - a)
       .map(([category, credits]) => `
         <div class="category-item">
-          <span><strong>${category}</strong></span>
-          <span>${credits.toFixed(1)} ${creditUnit}</span>
+          <span><strong>${escapeHtml(category)}</strong></span>
+          <span>${credits.toFixed(1)} ${escapeHtml(creditUnit)}</span>
         </div>
       `)
       .join('');
@@ -322,19 +334,19 @@ export const generateCMEEntriesPDF = async (
             <div class="info-grid">
               <div class="info-item">
                 <div class="info-label">Name</div>
-                <div class="info-value">${user.profileName || 'Not set'}</div>
+                <div class="info-value">${escapeHtml(user.profileName || 'Not set')}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Profession</div>
-                <div class="info-value">${user.profession}</div>
+                <div class="info-value">${escapeHtml(user.profession)}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Credit System</div>
-                <div class="info-value">${user.creditSystem}</div>
+                <div class="info-value">${escapeHtml(user.creditSystem)}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Annual Requirement</div>
-                <div class="info-value">${user.annualRequirement} ${creditUnit}</div>
+                <div class="info-value">${user.annualRequirement} ${escapeHtml(creditUnit)}</div>
               </div>
             </div>
           </div>
@@ -342,7 +354,7 @@ export const generateCMEEntriesPDF = async (
           <div class="section">
             <div class="section-title">${currentYear} Progress Summary</div>
             <div class="progress-card">
-              <div class="label">Total ${creditUnit} Earned</div>
+              <div class="label">Total ${escapeHtml(creditUnit)} Earned</div>
               <div class="big-number">${totalCredits.toFixed(1)}</div>
               <div class="label">${progressPercentage}% of Annual Requirement</div>
             </div>
@@ -381,7 +393,7 @@ export const generateCMEEntriesPDF = async (
                   <th>Title</th>
                   <th>Provider</th>
                   <th>Category</th>
-                  <th style="text-align: center;">${creditUnit}</th>
+                  <th style="text-align: center;">${escapeHtml(creditUnit)}</th>
                   <th>Notes</th>
                 </tr>
               </thead>
@@ -471,13 +483,13 @@ export const generateSummaryPDF = async (
         return `
           <div class="license-card">
             <div class="license-header">
-              ${license.licenseType} - ${license.issuingAuthority}
+              ${escapeHtml(license.licenseType)} - ${escapeHtml(license.issuingAuthority)}
               <span class="badge ${status.badge}" style="float: right;">${status.text}</span>
             </div>
             <div class="license-details">
-              ${license.licenseNumber ? `License #: ${license.licenseNumber}<br>` : ''}
+              ${license.licenseNumber ? `License #: ${escapeHtml(license.licenseNumber)}<br>` : ''}
               Expiration Date: ${new Date(license.expirationDate).toLocaleDateString()}<br>
-              ${license.requiredCredits > 0 ? `Credits: ${license.completedCredits}/${license.requiredCredits} ${creditUnit}` : ''}
+              ${license.requiredCredits > 0 ? `Credits: ${license.completedCredits}/${license.requiredCredits} ${escapeHtml(creditUnit)}` : ''}
             </div>
           </div>
         `;
@@ -491,8 +503,8 @@ export const generateSummaryPDF = async (
       .map(entry => `
         <tr>
           <td>${new Date(entry.dateAttended).toLocaleDateString()}</td>
-          <td><strong>${entry.title}</strong></td>
-          <td>${entry.provider}</td>
+          <td><strong>${escapeHtml(entry.title)}</strong></td>
+          <td>${escapeHtml(entry.provider)}</td>
           <td style="text-align: center;"><strong>${entry.creditsEarned}</strong></td>
         </tr>
       `)
@@ -518,11 +530,11 @@ export const generateSummaryPDF = async (
             <div class="info-grid">
               <div class="info-item">
                 <div class="info-label">Name</div>
-                <div class="info-value">${user.profileName || 'Not set'}</div>
+                <div class="info-value">${escapeHtml(user.profileName || 'Not set')}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Profession</div>
-                <div class="info-value">${user.profession}</div>
+                <div class="info-value">${escapeHtml(user.profession)}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Age</div>
@@ -530,7 +542,7 @@ export const generateSummaryPDF = async (
               </div>
               <div class="info-item">
                 <div class="info-label">Credit System</div>
-                <div class="info-value">${user.creditSystem}</div>
+                <div class="info-value">${escapeHtml(user.creditSystem)}</div>
               </div>
             </div>
           </div>
@@ -538,9 +550,9 @@ export const generateSummaryPDF = async (
           <div class="section">
             <div class="section-title">${currentYear} Progress</div>
             <div class="progress-card">
-              <div class="label">Total ${creditUnit} Earned</div>
+              <div class="label">Total ${escapeHtml(creditUnit)} Earned</div>
               <div class="big-number">${totalCredits.toFixed(1)}</div>
-              <div class="label">${progressPercentage}% of ${user.annualRequirement} ${creditUnit} Annual Requirement</div>
+              <div class="label">${progressPercentage}% of ${user.annualRequirement} ${escapeHtml(creditUnit)} Annual Requirement</div>
             </div>
           </div>
 
@@ -560,7 +572,7 @@ export const generateSummaryPDF = async (
                   <th>Date</th>
                   <th>Title</th>
                   <th>Provider</th>
-                  <th style="text-align: center;">${creditUnit}</th>
+                  <th style="text-align: center;">${escapeHtml(creditUnit)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -638,9 +650,9 @@ export const generateLicenseRenewalPDF = async (
 
         return `
           <tr>
-            <td><strong>${license.licenseType}</strong></td>
-            <td>${license.issuingAuthority}</td>
-            <td>${license.licenseNumber || '-'}</td>
+            <td><strong>${escapeHtml(license.licenseType)}</strong></td>
+            <td>${escapeHtml(license.issuingAuthority)}</td>
+            <td>${escapeHtml(license.licenseNumber || '-')}</td>
             <td>${new Date(license.expirationDate).toLocaleDateString()}</td>
             <td><span class="badge ${status.badge}">${status.text}</span></td>
             <td style="text-align: center;">
@@ -656,9 +668,9 @@ export const generateLicenseRenewalPDF = async (
       .map(entry => `
         <tr>
           <td>${new Date(entry.dateAttended).toLocaleDateString()}</td>
-          <td><strong>${entry.title}</strong></td>
-          <td>${entry.provider}</td>
-          <td>${entry.category}</td>
+          <td><strong>${escapeHtml(entry.title)}</strong></td>
+          <td>${escapeHtml(entry.provider)}</td>
+          <td>${escapeHtml(entry.category)}</td>
           <td style="text-align: center;"><strong>${entry.creditsEarned}</strong></td>
         </tr>
       `)
@@ -684,15 +696,15 @@ export const generateLicenseRenewalPDF = async (
             <div class="info-grid">
               <div class="info-item">
                 <div class="info-label">Name</div>
-                <div class="info-value">${user.profileName || 'Not set'}</div>
+                <div class="info-value">${escapeHtml(user.profileName || 'Not set')}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Profession</div>
-                <div class="info-value">${user.profession}</div>
+                <div class="info-value">${escapeHtml(user.profession)}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Credit System</div>
-                <div class="info-value">${user.creditSystem}</div>
+                <div class="info-value">${escapeHtml(user.creditSystem)}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Report Date</div>
@@ -730,7 +742,7 @@ export const generateLicenseRenewalPDF = async (
                   <th>Title</th>
                   <th>Provider</th>
                   <th>Category</th>
-                  <th style="text-align: center;">${creditUnit}</th>
+                  <th style="text-align: center;">${escapeHtml(creditUnit)}</th>
                 </tr>
               </thead>
               <tbody>

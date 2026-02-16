@@ -210,6 +210,8 @@ export const Input = React.memo<InputProps>(({
           multiline={autoExpand || multiline}
           scrollEnabled={autoExpand ? shouldScroll : (props.scrollEnabled ?? true)}
           placeholderTextColor={theme.colors.text.disabled}
+          accessibilityLabel={props.accessibilityLabel || label}
+          accessibilityState={{ disabled: props.editable === false }}
           {...props}
         />
         
@@ -243,7 +245,7 @@ const styles = StyleSheet.create({
     height: theme.layout.inputHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF', // Pure white for input fields
+    backgroundColor: theme.colors.surface, // Pure white for input fields
     borderRadius: theme.borderRadius.base,
     paddingHorizontal: theme.spacing[4],
     // Border will be set by animatedBorderStyle

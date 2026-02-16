@@ -108,19 +108,6 @@ export interface DatabaseOperationResult<T = any> {
   error?: string;
 }
 
-// OCR types
-export interface OCRResult {
-  text: string;
-  confidence: number;
-  extractedData?: {
-    title?: string;
-    provider?: string;
-    date?: string;
-    credits?: number;
-    category?: string;
-  };
-}
-
 // File types
 export interface FileInfo {
   uri: string;
@@ -169,6 +156,8 @@ export interface ButtonProps {
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 // Export utility types

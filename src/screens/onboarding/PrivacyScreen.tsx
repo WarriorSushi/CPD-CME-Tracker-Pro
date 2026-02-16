@@ -130,10 +130,6 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing[4],
     paddingHorizontal: theme.spacing[3],
   },
-  featureIcon: {
-    fontSize: 28,
-    marginBottom: theme.spacing[2],
-  },
   featureTitle: {
     fontSize: theme.typography.fontSize.base,
     fontWeight: theme.typography.fontWeight.semibold,

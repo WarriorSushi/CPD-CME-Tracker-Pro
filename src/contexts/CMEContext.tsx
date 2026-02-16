@@ -48,25 +48,17 @@ export const CMEProvider: React.FC<CMEProviderProps> = ({ children }) => {
     setError(null);
   }, []);
 
+  // Total credits for the current year (fetched from DB, not limited to recent entries)
+  const [currentYearTotalCredits, setCurrentYearTotalCredits] = useState(0);
+
   // Calculate progress based on current data (memoized)
   const currentYearProgress = useMemo((): Progress | null => {
     if (!user) return null;
 
     const annualRequirement = user.annualRequirement || 0;
-    const currentYear = new Date().getFullYear();
 
-    // Filter entries for current year
-    const currentYearEntries = recentCMEEntries.filter(entry => {
-      const entryDate = new Date(entry.dateAttended);
-      // Validate date before using it
-      if (isNaN(entryDate.getTime())) {
-        return false; // Skip entries with invalid dates
-      }
-      const entryYear = entryDate.getFullYear();
-      return entryYear === currentYear;
-    });
-
-    const completed = currentYearEntries.reduce((sum, entry) => sum + (entry.creditsEarned || 0), 0);
+    // Use totalCredits fetched from DB (all entries), not just recent 10
+    const completed = currentYearTotalCredits;
     const percentage = annualRequirement > 0 ? (completed / annualRequirement) * 100 : 0;
 
     const remainingDays = (() => {
@@ -101,7 +93,7 @@ export const CMEProvider: React.FC<CMEProviderProps> = ({ children }) => {
       remainingDays,
       status,
     };
-  }, [user, recentCMEEntries]);
+  }, [user, currentYearTotalCredits]);
 
   const refreshCMEData = useCallback(async () => {
     // Optimize: skip refresh if data is fresh (less than 5 seconds old)
@@ -113,7 +105,11 @@ export const CMEProvider: React.FC<CMEProviderProps> = ({ children }) => {
     setError(null);
 
     try {
-      const entriesResult = await databaseOperations.cme.getRecentEntries(10);
+      const currentYear = new Date().getFullYear();
+      const [entriesResult, yearCreditsResult] = await Promise.all([
+        databaseOperations.cme.getRecentEntries(10),
+        databaseOperations.cme.getTotalCredits(currentYear),
+      ]);
 
       if (entriesResult.success && entriesResult.data) {
         setRecentCMEEntries(entriesResult.data);
@@ -123,6 +119,11 @@ export const CMEProvider: React.FC<CMEProviderProps> = ({ children }) => {
         setTotalCredits(credits);
       } else {
         throw new Error(entriesResult.error || 'Failed to load CME entries');
+      }
+
+      // Update current year total credits from DB (all entries, not just recent 10)
+      if (yearCreditsResult.success && yearCreditsResult.data !== undefined) {
+        setCurrentYearTotalCredits(yearCreditsResult.data);
       }
     } catch (error) {
       __DEV__ && console.error('Failed to load CME data:', error);

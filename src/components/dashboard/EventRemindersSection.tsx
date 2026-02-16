@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Animated, ViewStyle } from 'react-native';
 import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
+import { withAlpha } from '../../theme/tokens';
 
 interface EventRemindersSectionProps {
   eventReminders: any[];
@@ -18,7 +19,7 @@ const EventRemindersSectionComponent: React.FC<EventRemindersSectionProps> = ({
   onAddReminder,
 }) => {
   const cardShadowStyle: ViewStyle = {
-        shadowOpacity: Number(remindersShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })) as unknown as number,
+        shadowOpacity: 0.08,
   };
 
   return (
@@ -87,7 +88,7 @@ const EventRemindersSectionComponent: React.FC<EventRemindersSectionProps> = ({
                   <PremiumCard key={reminder.id} style={styles.reminderCard}>
                     <View style={styles.reminderCardHeader}>
                       <View style={styles.reminderCardMain}>
-                        <View style={[styles.reminderIcon, { backgroundColor: statusColor + '20' }]}>
+                        <View style={[styles.reminderIcon, { backgroundColor: withAlpha(statusColor, '20') }]}>
                           <Text style={styles.reminderIconText}>{statusIcon}</Text>
                         </View>
                         <View style={styles.reminderInfo}>

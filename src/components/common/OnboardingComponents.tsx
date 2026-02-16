@@ -28,6 +28,8 @@ interface PremiumButtonProps {
   style?: StyleProp<ViewStyle>;
   enableSound?: boolean;
   soundVolume?: number;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 export const PremiumButton: React.FC<PremiumButtonProps> = ({
@@ -39,6 +41,8 @@ export const PremiumButton: React.FC<PremiumButtonProps> = ({
   style,
   enableSound = true,
   soundVolume,
+  accessibilityLabel,
+  accessibilityHint,
 }) => {
   const { playButtonPress, playButtonTap } = useSound({ enabled: enableSound, volume: soundVolume });
 
@@ -125,6 +129,10 @@ export const PremiumButton: React.FC<PremiumButtonProps> = ({
       <Pressable
         onPress={handlePress}
         disabled={!canInteract}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel || title}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: !canInteract, busy: isLoadingState }}
         style={({ pressed }) => [
           styles.newPrimaryButton,
           {
@@ -178,6 +186,10 @@ export const PremiumButton: React.FC<PremiumButtonProps> = ({
       <Pressable
         onPress={handlePress}
         disabled={!canInteract}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel || title}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: !canInteract, busy: isLoadingState }}
         style={({ pressed }) => [
           styles.newSecondaryButton,
           {

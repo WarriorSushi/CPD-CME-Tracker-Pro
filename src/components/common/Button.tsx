@@ -32,6 +32,8 @@ export const Button = React.memo<ButtonProps>(({
   loading = false,
   style,
   textStyle,
+  accessibilityLabel,
+  accessibilityHint,
 }) => {
   const pressAnimation = useSharedValue(0);
   const showDisabledStyles = disabled && !loading;
@@ -244,6 +246,10 @@ export const Button = React.memo<ButtonProps>(({
       onPressOut={handlePressOut}
       disabled={disabled || loading}
       activeOpacity={1}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
       {loading ? (
         <ActivityIndicator size="small" color={variantStyle.color as string} />
@@ -259,8 +265,8 @@ const styles = StyleSheet.create({
     // Base button styles handled by getBaseStyle
   },
   text: {
-    fontSize: 16, // tokens.fontSize.base
-    fontWeight: '600', // tokens.fontWeight.semibold
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
     textAlign: 'center',
   },
   // Removed opacity-based disabled styling - using proper HSL colors instead

@@ -39,9 +39,17 @@ import {
   BackupOptions,
   BackupProgress
 } from '../../utils/dataExport';
+import {
+  pickBackupFile,
+  restoreFromJSONBackup,
+  restoreFromZIPBackup,
+  formatRestoreSummary,
+} from '../../utils/dataRestore';
 import { databaseOperations } from '../../services/database';
+import { NotificationService } from '../../services/notifications';
 import { soundManager } from '../../services/sound/SoundManager';
 import { useSound } from '../../hooks/useSound';
+import { checkForNewVersion, markVersionSeen, getCurrentVersion, getCurrentChangelog } from '../../utils/versionCheck';
 
 type SettingsScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList, 'Settings'>,
@@ -54,13 +62,16 @@ interface Props {
 
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
-  const { 
-    user, 
-    licenses, 
+  const {
+    user,
+    licenses,
     recentCMEEntries,
+    totalCredits,
+    eventReminders,
     isLoadingLicenses,
     refreshLicenses,
     refreshUserData,
+    refreshAllData,
     deleteLicense
   } = useAppContext();
   const { resetOnboarding, resetCompleteApp } = useOnboardingContext();
@@ -68,11 +79,13 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [showLicenseForm, setShowLicenseForm] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(soundManager.isAudioEnabled());
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
   const lastRefreshRef = useRef<number>(0);
   const REFRESH_DEBOUNCE_MS = 3000; // Debounce settings refresh to 3 seconds
   
-  const { playToggle } = useSound();
+  const { playToggle, playSuccess, playError } = useSound();
   
   // Premium animation values
   const fadeAnim = useRef(new Animated.Value(1)).current; // Start visible to prevent flash
@@ -97,6 +110,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         refreshLicenses();
         refreshUserData();
       }
+
+      // Check if there is a new version to highlight
+      checkForNewVersion().then(setShowWhatsNew);
       
       // Premium entrance animations - only animate slide since cards start visible
       Animated.spring(slideAnim, {
@@ -121,6 +137,11 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     await Promise.all([refreshLicenses(), refreshUserData()]);
     setRefreshing(false);
   }, [refreshLicenses, refreshUserData]);
+
+  const handleDismissWhatsNew = useCallback(async () => {
+    setShowWhatsNew(false);
+    await markVersionSeen();
+  }, []);
 
   const handleResetOnboarding = async () => {
     Alert.alert(
@@ -218,6 +239,62 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         },
       ]
     );
+  };
+
+  const handleSetLicenseReminders = async (license: LicenseRenewal) => {
+    try {
+      const hasPermissions = await NotificationService.ensurePermissions();
+
+      if (!hasPermissions) {
+        Alert.alert(
+          'Notifications Required',
+          'Please enable notifications in Settings to receive license renewal reminders.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Open Settings',
+              onPress: () => (navigation as any).navigate('NotificationSettings')
+            }
+          ]
+        );
+        return;
+      }
+
+      const currentSettings = await NotificationService.getSettings();
+      const updatedSettings = {
+        ...currentSettings,
+        enabled: true,
+        licenseReminders: {
+          enabled: true,
+          intervals: [90, 60, 30, 14, 7, 1]
+        }
+      };
+
+      await NotificationService.updateSettings(updatedSettings);
+
+      await NotificationService.refreshAllNotifications(
+        user || undefined,
+        licenses,
+        eventReminders,
+        totalCredits
+      );
+
+      await playSuccess();
+      Alert.alert(
+        'Reminders Set!',
+        `You'll receive notifications for ${license.licenseType} renewal:\n\n- 90 days before\n- 60 days before\n- 30 days before\n- 14 days before\n- 7 days before\n- 1 day before\n\nYou can customize these in Settings > Notifications.`,
+        [{ text: 'Got it!', style: 'default' }]
+      );
+
+    } catch (error) {
+      __DEV__ && console.error('Error setting license reminders:', error);
+      await playError();
+      Alert.alert(
+        'Error',
+        'Failed to set license reminders. Please try again or check Settings > Notifications.',
+        [{ text: 'OK', style: 'default' }]
+      );
+    }
   };
 
   const handleExportData = async () => {
@@ -464,6 +541,75 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  const handleRestoreBackup = async () => {
+    try {
+      // Step 1: Let user pick a file
+      const file = await pickBackupFile();
+      if (!file) return; // User cancelled
+
+      // Step 2: Confirm with user
+      Alert.alert(
+        'Restore from Backup',
+        `Import data from "${file.name}"?\n\nThis will import data from the backup. Existing data will be preserved -- only new entries will be added.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Restore',
+            onPress: async () => {
+              setIsRestoring(true);
+
+              try {
+                let summary;
+
+                if (file.type === 'zip') {
+                  summary = await restoreFromZIPBackup(file.uri);
+                } else {
+                  summary = await restoreFromJSONBackup(file.uri);
+                }
+
+                // Refresh all app data after successful import
+                await refreshAllData();
+
+                const hasErrors = summary.errors.length > 0;
+                const hasImports = summary.entriesImported > 0 || summary.licensesImported > 0 ||
+                  summary.certificatesImported > 0 || summary.settingsUpdated;
+
+                if (hasImports) {
+                  await playSuccess();
+                }
+
+                const title = hasErrors
+                  ? (hasImports ? 'Restore Completed with Issues' : 'Restore Failed')
+                  : 'Restore Successful';
+
+                Alert.alert(title, formatRestoreSummary(summary));
+              } catch (error) {
+                await playError();
+                Alert.alert(
+                  'Restore Failed',
+                  error instanceof Error
+                    ? error.message
+                    : 'An unexpected error occurred while restoring the backup.'
+                );
+                __DEV__ && console.error('Restore error:', error);
+              } finally {
+                setIsRestoring(false);
+              }
+            },
+          },
+        ]
+      );
+    } catch (error) {
+      // Handle file picker errors (not cancellation)
+      if (error instanceof Error && error.message.includes('Unsupported file format')) {
+        await playError();
+        Alert.alert('Unsupported File', error.message);
+      } else {
+        __DEV__ && console.error('File picker error:', error);
+      }
+    }
+  };
+
   const getExpirationStatus = (expirationDate: string) => {
     const today = new Date();
     const expDate = new Date(expirationDate);
@@ -529,28 +675,31 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <View style={styles.licenseActions}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.actionButton, styles.remindButton]}
-            onPress={() => {
-              
-              Alert.alert('Reminder Setup', 'License reminder notifications will be available in a future update.');
-            }}
+            onPress={() => handleSetLicenseReminders(license)}
+            accessibilityRole="button"
+            accessibilityLabel={`Set reminder for ${license.licenseType}`}
           >
             <Text style={styles.remindButtonText}>Remind Me</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={[styles.actionButton, styles.editButton]}
             onPress={() => {
               navigation.navigate('AddLicense', { editLicense: license });
             }}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${license.licenseType} license`}
           >
             <Text style={styles.editButtonText}>Edit</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={[styles.actionButton, styles.deleteButton]}
             onPress={() => handleDeleteLicense(license)}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${license.licenseType} license`}
           >
             <Text style={styles.deleteButtonText}>Delete</Text>
           </TouchableOpacity>
@@ -588,7 +737,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.sectionCard,
               {
-                                shadowOpacity: Number(profileShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
             <View style={styles.cardHeader}>
@@ -648,12 +797,47 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             </PremiumCard>
           </View>
 
+          {/* What's New Section - shown after update */}
+          {showWhatsNew && (
+            <View style={styles.sectionContainer}>
+              <PremiumCard style={[styles.sectionCard, styles.whatsNewCard]}>
+                <LinearGradient
+                  colors={['#1e40af', '#3b82f6']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.cardHeader}
+                >
+                  <View style={styles.whatsNewHeaderRow}>
+                    <SvgIcon name="celebration" size={20} color={theme.colors.white} />
+                    <Text style={styles.whatsNewHeaderTitle}>What's New in v{getCurrentVersion()}</Text>
+                  </View>
+                </LinearGradient>
+                <View style={styles.cardContent}>
+                  {getCurrentChangelog().map((item, index) => (
+                    <View key={index} style={styles.changelogItem}>
+                      <View style={styles.changelogBullet} />
+                      <Text style={styles.changelogText}>{item}</Text>
+                    </View>
+                  ))}
+                  <TouchableOpacity
+                    style={styles.dismissButton}
+                    onPress={handleDismissWhatsNew}
+                    accessibilityRole="button"
+                    accessibilityLabel="Dismiss what's new"
+                  >
+                    <Text style={styles.dismissButtonText}>Got it!</Text>
+                  </TouchableOpacity>
+                </View>
+              </PremiumCard>
+            </View>
+          )}
+
           {/* Data Management Section */}
           <View style={styles.sectionContainer}>
             <PremiumCard style={[
               styles.sectionCard,
               {
-                                shadowOpacity: Number(dataShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
             <View style={styles.cardHeader}>
@@ -665,23 +849,85 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                 <TouchableOpacity
                   style={styles.modernActionButton}
                   onPress={handleExportData}
-                  disabled={isExporting}
+                  disabled={isExporting || isRestoring}
+                  accessibilityRole="button"
+                  accessibilityLabel="Export data"
+                  accessibilityHint="Export CME data as CSV or reports"
+                  accessibilityState={{ disabled: isExporting || isRestoring }}
                 >
                   <SvgIcon name="export" size={28} color="#1e40af" />
                   <Text style={styles.modernActionText}>Export Data</Text>
                   <Text style={styles.modernActionSubtext}>CSV & Reports</Text>
                 </TouchableOpacity>
-                
+
                 <TouchableOpacity
                   style={styles.modernActionButton}
                   onPress={handleCreateBackup}
-                  disabled={isExporting}
+                  disabled={isExporting || isRestoring}
+                  accessibilityRole="button"
+                  accessibilityLabel="Create backup"
+                  accessibilityHint="Create a full backup of your data"
+                  accessibilityState={{ disabled: isExporting || isRestoring }}
                 >
                   <SvgIcon name="backup" size={28} color="#1e40af" />
                   <Text style={styles.modernActionText}>Create Backup</Text>
                   <Text style={styles.modernActionSubtext}>Full Backup</Text>
                 </TouchableOpacity>
               </View>
+
+              <TouchableOpacity
+                style={[styles.restoreButton, (isExporting || isRestoring) && styles.restoreButtonDisabled]}
+                onPress={handleRestoreBackup}
+                disabled={isExporting || isRestoring}
+                accessibilityRole="button"
+                accessibilityLabel="Restore from backup"
+                accessibilityHint="Import data from a JSON or ZIP backup file"
+                accessibilityState={{ disabled: isExporting || isRestoring }}
+              >
+                <SvgIcon name="sync" size={22} color={isRestoring ? '#9ca3af' : '#1e40af'} />
+                <View style={styles.restoreButtonTextContainer}>
+                  <Text style={[styles.restoreButtonText, isRestoring && styles.restoreButtonTextDisabled]}>
+                    {isRestoring ? 'Restoring...' : 'Restore from Backup'}
+                  </Text>
+                  <Text style={styles.restoreButtonSubtext}>Import .json or .zip backup</Text>
+                </View>
+                <SvgIcon name="chevron-right" size={16} color="#9ca3af" />
+              </TouchableOpacity>
+            </View>
+            </PremiumCard>
+          </View>
+
+          {/* License Management Section */}
+          <View style={styles.sectionContainer}>
+            <PremiumCard style={[
+              styles.sectionCard,
+              {
+                                shadowOpacity: 0.08,
+              }
+            ]}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardHeaderTitle}>Licenses</Text>
+              <PremiumButton
+                title="Add License"
+                onPress={() => {
+                  (navigation as any).navigate('AddLicense');
+                }}
+                variant="secondary"
+                style={styles.headerButton}
+              />
+            </View>
+
+            <View style={styles.cardContent}>
+              {licenses && licenses.length > 0 ? (
+                licenses.map((license) => renderLicenseCard(license))
+              ) : (
+                <View style={styles.noLicensesContent}>
+                  <Text style={styles.noLicensesTitle}>No Licenses Added</Text>
+                  <Text style={styles.noLicensesSubtitle}>
+                    Add your professional licenses to track renewal deadlines and receive reminders.
+                  </Text>
+                </View>
+              )}
             </View>
             </PremiumCard>
           </View>
@@ -691,7 +937,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.sectionCard,
               {
-                                shadowOpacity: Number(aboutShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
             <View style={styles.cardHeader}>
@@ -700,9 +946,12 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             
             <View style={styles.cardContent}>
               <View style={styles.settingsGrid}>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.modernSettingItem}
                   onPress={() => (navigation as any).navigate('NotificationSettings')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Notifications"
+                  accessibilityHint="Configure reminders and alerts"
                 >
                   <View style={styles.settingIconWrapper}>
                     <SvgIcon name="bell" size={22} color="#1e40af" />
@@ -731,6 +980,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                     }}
                     trackColor={{ false: theme.colors.gray.light, true: theme.colors.primary }}
                     thumbColor={theme.colors.background}
+                    accessibilityRole="switch"
+                    accessibilityLabel="Sound effects"
+                    accessibilityState={{ checked: soundEnabled }}
                   />
                 </View>
                 
@@ -740,17 +992,17 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                   </View>
                   <View style={styles.settingDetails}>
                     <Text style={styles.modernSettingLabel}>Theme</Text>
-                    <Text style={styles.modernSettingValue}>Light</Text>
+                    <Text style={styles.modernSettingValue}>Light <Text style={styles.comingSoonText}>(Coming Soon)</Text></Text>
                   </View>
                 </View>
-                
+
                 <View style={styles.modernSettingItem}>
                   <View style={styles.settingIconWrapper}>
                     <SvgIcon name="sync" size={22} color="#1e40af" />
                   </View>
                   <View style={styles.settingDetails}>
                     <Text style={styles.modernSettingLabel}>Auto Backup</Text>
-                    <Text style={styles.modernSettingValue}>Disabled</Text>
+                    <Text style={styles.modernSettingValue}>Disabled <Text style={styles.comingSoonText}>(Coming Soon)</Text></Text>
                   </View>
                 </View>
               </View>
@@ -763,7 +1015,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.sectionCard,
               {
-                                shadowOpacity: Number(aboutShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
             <View style={styles.cardHeader}>
@@ -796,7 +1048,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
               style={styles.cardHeader}
             >
               <View style={styles.dangerHeaderContent}>
-                <SvgIcon name="warning" size={24} color="#ffffff" />
+                <SvgIcon name="warning" size={24} color={theme.colors.white} />
                 <Text style={styles.cardHeaderTitle}>Danger Zone</Text>
               </View>
             </LinearGradient>
@@ -815,13 +1067,19 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             <TouchableOpacity
               style={styles.dangerButtonSecondary}
               onPress={handleResetOnboarding}
+              accessibilityRole="button"
+              accessibilityLabel="Reset onboarding"
+              accessibilityHint="Warning: resets onboarding settings and returns to welcome screen"
             >
               <Text style={styles.dangerButtonSecondaryText}>Reset Onboarding</Text>
             </TouchableOpacity>
-            
+
             <TouchableOpacity
               style={styles.dangerButtonPrimary}
               onPress={handleResetCompleteApp}
+              accessibilityRole="button"
+              accessibilityLabel="Reset app"
+              accessibilityHint="Warning: permanently deletes all data including entries, certificates, and settings"
             >
               <Text style={styles.dangerButtonPrimaryText}>Reset App</Text>
             </TouchableOpacity>
@@ -830,8 +1088,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             </Card>
           </View>
 
-          {/* Bottom spacing */}
-          <View style={styles.bottomSpacing} />
+          {/* Bottom spacing for tab bar */}
+          <View style={{ height: insets.bottom + 80 }} />
         </ScrollView>
       </Animated.View>
     </View>
@@ -843,41 +1101,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent', // Let AnimatedGradientBackground show through
   },
-  scrollContentOld: {
-    flex: 1,
-    paddingHorizontal: theme.spacing[4],
-    paddingTop: theme.spacing[2],
-    backgroundColor: 'transparent', // Let gradient show through
-  },
-  
-  // Beautiful Header
-  header: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[4],
-    borderBottomLeftRadius: theme.spacing[3],
-    borderBottomRightRadius: theme.spacing[3],
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 10,
-  },
-  headerTitle: {
-    fontSize: theme.typography.fontSize.xl,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.background,
-    marginBottom: 2,
-  },
-  headerSubtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: 'rgba(255, 255, 255, 0.8)',
-    opacity: 0.9,
-  },
-  
   // Scroll Content
   scrollContent: {
     flex: 1,
@@ -885,20 +1108,6 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing[4],
   },
 
-  // Modern Profile Card
-  profileCard: {
-    marginBottom: theme.spacing[4],
-    padding: theme.spacing[5],
-    backgroundColor: theme.colors.background,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
   profileHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -913,30 +1122,6 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     borderWidth: 2,
     borderColor: theme.colors.primary,
-  },
-  profileIconWrapperOld: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: theme.colors.gray.light,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: theme.colors.border.light,
-  },
-  profileAvatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: theme.colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: theme.spacing[4],
-  },
-  avatarText: {
-    fontSize: 24,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.background,
   },
   profileInfo: {
     flex: 1,
@@ -980,79 +1165,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.border.light,
     marginHorizontal: theme.spacing[4],
   },
-  editProfileButton: {
-    backgroundColor: '#6c5ce7',
-    paddingVertical: theme.spacing[3],
-    paddingHorizontal: theme.spacing[4],
-    borderRadius: theme.spacing[3],
-    alignItems: 'center',
-  },
-  editProfileText: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.medium,
-    color: theme.colors.background,
-  },
-
-  // Modern Sections
-  modernSection: {
-    marginBottom: theme.spacing[4],
-    padding: theme.spacing[5],
-    backgroundColor: theme.colors.background,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  modernSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: theme.spacing[4],
-  },
-  modernSectionTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[4],
-  },
-  addLicenseButton: {
-    backgroundColor: '#00b894',
-    paddingVertical: theme.spacing[2],
-    paddingHorizontal: theme.spacing[3],
-    borderRadius: theme.spacing[2],
-  },
-  addLicenseText: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.medium,
-    color: theme.colors.background,
-  },
-
-  // Modern Empty State
-  modernEmptyState: {
-    alignItems: 'center',
-    paddingVertical: theme.spacing[8],
-  },
-  emptyIcon: {
-    fontSize: 48,
-    marginBottom: theme.spacing[3],
-  },
-  emptyText: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.medium,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[2],
-  },
-  emptySubtext: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-
   // Modern Button Grid
   modernButtonGrid: {
     flexDirection: 'row',
@@ -1076,10 +1188,6 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 1,
   },
-  modernActionIconOld: {
-    fontSize: 24,
-    marginBottom: theme.spacing[2],
-  },
   modernActionText: {
     fontSize: theme.typography.fontSize.base,
     fontWeight: theme.typography.fontWeight.bold,
@@ -1093,6 +1201,38 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
+  // Restore Button
+  restoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.accent,
+    padding: theme.spacing[3],
+    borderRadius: theme.spacing[2],
+    marginTop: theme.spacing[3],
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+  },
+  restoreButtonDisabled: {
+    opacity: 0.5,
+  },
+  restoreButtonTextContainer: {
+    flex: 1,
+    marginLeft: theme.spacing[3],
+  },
+  restoreButtonText: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.primary,
+    marginBottom: 2,
+  },
+  restoreButtonTextDisabled: {
+    color: theme.colors.text.secondary,
+  },
+  restoreButtonSubtext: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.secondary,
+  },
+
   // Settings Grid
   settingsGrid: {
     gap: theme.spacing[3],
@@ -1103,18 +1243,6 @@ const styles = StyleSheet.create({
     padding: theme.spacing[3],
     backgroundColor: theme.colors.accent,
     borderRadius: theme.spacing[2],
-  },
-  settingIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.borderRadius.full, // Circular icon
-    backgroundColor: theme.colors.primary + '20',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: theme.spacing[3],
-  },
-  settingIconText: {
-    fontSize: 18,
   },
   settingDetails: {
     flex: 1,
@@ -1136,18 +1264,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: theme.spacing[4],
   },
-  appIconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: theme.borderRadius.xl, // Large rounded icon container
-    backgroundColor: theme.colors.primary + '20',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: theme.spacing[4],
-  },
-  appIcon: {
-    fontSize: 40,
-  },
   appName: {
     fontSize: theme.typography.fontSize.xl,
     fontWeight: theme.typography.fontWeight.bold,
@@ -1168,17 +1284,8 @@ const styles = StyleSheet.create({
   },
 
   // License Management (existing)
-  licensesList: {
-    gap: theme.spacing[3],
-  },
   licenseCard: {
     padding: theme.spacing[4],
-  },
-  licenseHeaderOld: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: theme.spacing[3],
   },
   licenseInfo: {
     flex: 1,
@@ -1189,15 +1296,6 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text.primary,
     marginBottom: theme.spacing[1],
-  },
-  licenseAuthorityOld: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    marginBottom: theme.spacing[1],
-  },
-  licenseNumberOld: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
   },
   licenseStatus: {
     alignItems: 'flex-end',
@@ -1211,9 +1309,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.background,
-  },
-  licenseDetailsOld: {
-    marginBottom: theme.spacing[3],
   },
   licenseDate: {
     fontSize: theme.typography.fontSize.sm,
@@ -1237,14 +1332,6 @@ const styles = StyleSheet.create({
   creditsProgress: {
     height: '100%',
   },
-  licenseActionsOld: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: theme.spacing[3],
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border.light,
-    paddingTop: theme.spacing[3],
-  },
   actionButton: {
     paddingHorizontal: theme.spacing[3],
     paddingVertical: theme.spacing[2],
@@ -1253,7 +1340,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   remindButton: {
-    backgroundColor: '#6c5ce7',
+    backgroundColor: theme.colors.purple,
   },
   remindButtonText: {
     fontSize: theme.typography.fontSize.sm,
@@ -1261,7 +1348,7 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.medium,
   },
   editButton: {
-    backgroundColor: '#00b894',
+    backgroundColor: theme.colors.emerald,
   },
   editButtonText: {
     fontSize: theme.typography.fontSize.sm,
@@ -1280,31 +1367,9 @@ const styles = StyleSheet.create({
   },
 
   // Danger Zone
-  dangerZone: {
-    borderColor: '#ff6b6b',
-    borderWidth: 2,
-    backgroundColor: '#fff5f5',
-    marginBottom: theme.spacing[4],
-    padding: theme.spacing[5],
-    shadowColor: '#ff6b6b',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  dangerTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: '#d63031',
-    marginBottom: theme.spacing[2],
-    textAlign: 'center',
-  },
   dangerSubtitle: {
     fontSize: theme.typography.fontSize.sm,
-    color: '#636e72',
+    color: theme.colors.gray.dark,
     textAlign: 'center',
     marginBottom: theme.spacing[4],
     lineHeight: 20,
@@ -1345,10 +1410,7 @@ const styles = StyleSheet.create({
     color: theme.colors.background,
   },
 
-  // Bottom spacing for tab bar
-  bottomSpacing: {
-    height: 100, // Ensure content is fully above bottom tab bar
-  },
+  // bottomSpacing removed - now uses dynamic insets.bottom + 80 inline
 
   // New License Section Styles (from dashboard)
   sectionContainer: {
@@ -1391,37 +1453,14 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     padding: theme.spacing[3],
   },
-  sectionSubtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    lineHeight: 20,
-    marginBottom: theme.spacing[4],
-  },
-  licenseCardNew: {
-    marginBottom: theme.spacing[4],
-  },
   licenseHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: theme.spacing[3],
   },
-  licenseMainInfo: {
-    flexDirection: 'row',
-    flex: 1,
-  },
-  licenseIconContainer: {
-    marginRight: theme.spacing[3],
-    marginTop: theme.spacing[1],
-  },
   licenseDetails: {
     flex: 1,
-  },
-  licenseType: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[1],
   },
   licenseAuthority: {
     fontSize: theme.typography.fontSize.sm,
@@ -1432,68 +1471,13 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.xs,
     color: theme.colors.text.secondary,
   },
-  licenseStatusContainer: {
-    alignItems: 'flex-end',
-  },
-  licenseStatusBadge: {
-    paddingHorizontal: theme.spacing[2],
-    paddingVertical: theme.spacing[1],
-    borderRadius: theme.borderRadius.sm,
-    marginBottom: theme.spacing[1],
-  },
-  licenseStatusText: {
-    fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.background,
-  },
-  licenseExpiration: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
-  },
   licenseActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     marginBottom: theme.spacing[2],
   },
-  editLicenseButton: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
-    borderRadius: theme.spacing[1],
-  },
-  editLicenseText: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.medium,
-    color: theme.colors.background,
-  },
-  licenseRenewalInstructions: {
-    backgroundColor: theme.colors.accent,
-    borderRadius: theme.spacing[2],
-    padding: theme.spacing[2],
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-  },
-  renewalInstructionsText: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-  },
-  noLicensesSection: {
-    paddingHorizontal: theme.spacing[4],
-    marginBottom: theme.spacing[4],
-    backgroundColor: theme.colors.accent,
-    paddingVertical: theme.spacing[3],
-  },
-  noLicensesCard: {
-    alignItems: 'center',
-    padding: theme.spacing[6],
-  },
   noLicensesContent: {
     alignItems: 'center',
-  },
-  noLicensesIcon: {
-    fontSize: 48,
-    marginBottom: theme.spacing[3],
   },
   noLicensesTitle: {
     fontSize: theme.typography.fontSize.lg,
@@ -1509,10 +1493,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: theme.spacing[4],
   },
-  addEntryButton: {
-    minWidth: 200,
-  },
-  
   // Redesigned Settings styles
   dangerCard: {
     borderColor: '#dc2626',
@@ -1522,19 +1502,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.spacing[2],
   },
-  modernActionIcon: {
-    // Removed since using SvgIcon now
-  },
-  profileIconNew: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: theme.colors.primary + '20',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: theme.spacing[3],
-  },
-  
   // Icon wrappers for proper spacing
   settingIconWrapper: {
     marginRight: theme.spacing[3],
@@ -1546,5 +1513,62 @@ const styles = StyleSheet.create({
   profileIconWrapper: {
     marginRight: theme.spacing[3],
     marginTop: theme.spacing[1],
+  },
+  comingSoonText: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.gray[400],
+    fontWeight: theme.typography.fontWeight.normal,
+    fontStyle: 'italic',
+  },
+
+  // What's New Section
+  whatsNewCard: {
+    borderColor: '#3b82f6',
+    borderWidth: 1,
+  },
+  whatsNewHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing[2],
+  },
+  whatsNewHeaderTitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.white,
+  },
+  changelogItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: theme.spacing[2],
+    paddingRight: theme.spacing[2],
+  },
+  changelogBullet: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#3b82f6',
+    marginTop: 6,
+    marginRight: theme.spacing[3],
+    flexShrink: 0,
+  },
+  changelogText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    lineHeight: 22,
+    flex: 1,
+  },
+  dismissButton: {
+    marginTop: theme.spacing[3],
+    backgroundColor: '#3b82f6',
+    paddingVertical: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.spacing[2],
+    alignItems: 'center',
+    alignSelf: 'center',
+  },
+  dismissButtonText: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.white,
   },
 });

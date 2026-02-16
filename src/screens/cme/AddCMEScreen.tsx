@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
   Alert,
   TouchableOpacity,
   Image,
-  Animated
+  Animated,
+  KeyboardAvoidingView,
+  Platform
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -78,7 +80,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
         return parsed;
       }
     } catch (error) {
-      console.warn('Failed to parse OCR date:', dateString);
+      __DEV__ && console.warn('Failed to parse OCR date:', dateString);
     }
     
     return new Date();
@@ -90,7 +92,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
     dateAttended: editEntry ? new Date(editEntry.dateAttended) : parseOCRDate(ocrData?.date),
     creditsEarned: editEntry?.creditsEarned?.toString() || ocrData?.credits?.toString() || '',
     category: editEntry?.category || ocrData?.category || CME_CATEGORIES[0],
-    notes: editEntry?.notes || '',
+    notes: editEntry?.notes || ocrData?.notes || '',
     certificatePath: editEntry?.certificatePath || ocrData?.certificatePath || undefined,
   });
 
@@ -307,7 +309,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
         const thumbnailResult = await ThumbnailService.generateThumbnail(imageAsset.uri, newFileName);
         thumbnailPath = thumbnailResult.thumbnailUri;
       } catch (thumbnailError) {
-        console.warn('[WARN] Thumbnail generation failed:', thumbnailError);
+        __DEV__ && console.warn('[WARN] Thumbnail generation failed:', thumbnailError);
       }
 
       // Get file info for certificate vault storage
@@ -342,7 +344,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
           // Certificate is already saved to vault, so this is the new baseline
           initialFormData.current = updatedFormData;
         } else {
-          console.warn('[WARN] Failed to add certificate to vault:', addResult.error);
+          __DEV__ && console.warn('[WARN] Failed to add certificate to vault:', addResult.error);
         }
       } catch (certError) {
       __DEV__ && console.error('[ERROR] Error adding certificate to vault:', certError);
@@ -425,7 +427,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
 
         }
       } catch (thumbnailError) {
-        console.warn('[WARN] Thumbnail generation failed:', thumbnailError);
+        __DEV__ && console.warn('[WARN] Thumbnail generation failed:', thumbnailError);
       }
 
       // Automatically add certificate to vault
@@ -455,7 +457,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
           // Update initialFormData ONLY after database success
           initialFormData.current = updatedFormData;
         } else {
-          console.warn('[WARN] Failed to add document to vault:', addResult.error);
+          __DEV__ && console.warn('[WARN] Failed to add document to vault:', addResult.error);
         }
       } catch (certError) {
       __DEV__ && console.error('[ERROR] Error adding document to vault:', certError);
@@ -708,7 +710,12 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
         onBackPress={() => navigation.goBack()}
       />
 
-      <Animated.View 
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
+      <Animated.View
         style={[
           styles.content,
           {
@@ -735,7 +742,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
             <PremiumCard style={[
               styles.formCard,
               {
-                                shadowOpacity: Number(formShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.15] })),
+                                shadowOpacity: 0.15,
               }
             ]}>
           {/* Row 1: Title and Provider */}
@@ -944,6 +951,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
           </Animated.View>
         </ScrollView>
       </Animated.View>
+      </KeyboardAvoidingView>
     </View>
   );
 };

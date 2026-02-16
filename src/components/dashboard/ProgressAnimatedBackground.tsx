@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Animated, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../constants/theme';
+import { withAlpha } from '../../theme/tokens';
 
 const { width } = Dimensions.get('window');
 
@@ -56,7 +57,7 @@ export const ProgressAnimatedBackground: React.FC<ProgressAnimatedBackgroundProp
         ]}
       >
         <LinearGradient
-          colors={[theme.colors.purple + '20', theme.colors.blue + '10']}
+          colors={[withAlpha(theme.colors.purple, '20'), withAlpha(theme.colors.blue, '10')]}
           style={styles.progressOrb}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
@@ -92,7 +93,7 @@ export const ProgressAnimatedBackground: React.FC<ProgressAnimatedBackgroundProp
         ]}
       >
         <LinearGradient
-          colors={[theme.colors.blue + '18', theme.colors.purple + '08']}
+          colors={[withAlpha(theme.colors.blue, '18'), withAlpha(theme.colors.purple, '08')]}
           style={styles.progressOrb}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
@@ -128,7 +129,7 @@ export const ProgressAnimatedBackground: React.FC<ProgressAnimatedBackgroundProp
         ]}
       >
         <LinearGradient
-          colors={[theme.colors.purple + '15', theme.colors.emerald + '08']}
+          colors={[withAlpha(theme.colors.purple, '15'), withAlpha(theme.colors.emerald, '08')]}
           style={styles.progressOrb}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}

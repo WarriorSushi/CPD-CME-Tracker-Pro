@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../constants/theme';
+import { withAlpha } from '../../theme/tokens';
 
 interface PremiumProgressRingProps {
   size?: number;
@@ -106,7 +107,7 @@ export const PremiumProgressRing: React.FC<PremiumProgressRingProps> = ({
           ]}
         >
           <LinearGradient
-            colors={[ringColor + '30', ringColor + '10', 'transparent']}
+            colors={[withAlpha(ringColor, '30'), withAlpha(ringColor, '10'), 'transparent']}
             style={{
               width: '100%',
               height: '100%',

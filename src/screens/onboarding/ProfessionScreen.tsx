@@ -156,7 +156,7 @@ export const ProfessionScreen: React.FC<Props> = ({ navigation }) => {
                   styles.inputCard,
                   styles.inputCardOverride,
                   {
-                                        shadowOpacity: Number(inputShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                        shadowOpacity: 0.08,
                   }
                 ]}>
                   <View style={styles.inputWrapper}>
@@ -319,11 +319,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  checkmark: {
-    fontSize: 16,
-    color: '#FFFFFF',
-    fontWeight: '600',
   },
   inputHint: {
     fontSize: 14,

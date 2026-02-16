@@ -245,7 +245,12 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
         showBackButton={true}
       />
 
-      <Animated.View 
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
+      <Animated.View
         style={[
           styles.content,
           {
@@ -254,7 +259,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
           },
         ]}
       >
-        <ScrollView 
+        <ScrollView
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -275,7 +280,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
             <PremiumCard style={[
               styles.formCard,
               {
-                                shadowOpacity: Number(formShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.15] })),
+                                shadowOpacity: 0.15,
               }
             ]}>
           <View style={styles.formHeader}>
@@ -408,7 +413,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
             <PremiumCard style={[
               styles.infoCard,
               {
-                                shadowOpacity: Number(infoShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
           <View style={styles.infoHeader}>
@@ -426,6 +431,7 @@ export const AddLicenseScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.bottomSpacer} />
         </ScrollView>
       </Animated.View>
+      </KeyboardAvoidingView>
     </View>
   );
 };
@@ -448,7 +454,7 @@ const styles = StyleSheet.create({
   formCard: {
     margin: theme.spacing[4],
     padding: theme.spacing[5],
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderRadius: theme.borderRadius.xl, // Premium card
     // Shadow will be handled by animation interpolation
     shadowColor: '#000',
@@ -549,7 +555,7 @@ const styles = StyleSheet.create({
     marginHorizontal: theme.spacing[4],
     marginBottom: theme.spacing[4],
     padding: theme.spacing[4],
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderRadius: 16,
     borderLeftWidth: 4,
     borderLeftColor: theme.colors.primary,

@@ -68,7 +68,7 @@ export async function closeDatabaseSafe(db: SQLite.SQLiteDatabase): Promise<void
     await db.closeAsync();
 
   } catch (error) {
-    console.warn('[WARN] DatabaseUtils: Warning during database close (may already be closed):', error);
+    __DEV__ && console.warn('[WARN] DatabaseUtils: Warning during database close (may already be closed):', error);
     // Don't throw - database might already be closed
   }
 }
@@ -87,7 +87,7 @@ export async function waitForPendingOperations(db: SQLite.SQLiteDatabase): Promi
     await new Promise(resolve => setTimeout(resolve, 100));
 
   } catch (error) {
-    console.warn('[WARN] DatabaseUtils: Error waiting for pending operations:', error);
+    __DEV__ && console.warn('[WARN] DatabaseUtils: Error waiting for pending operations:', error);
     throw error;
   }
 }
@@ -152,26 +152,36 @@ export async function deleteDatabaseSafe(databaseName: string, db?: SQLite.SQLit
   }
 }
 
+// Counter for generating unique savepoint names to support nested transactions
+let _savepointCounter = 0;
+
 /**
- * Creates a safe database transaction wrapper
+ * Creates a safe database transaction wrapper.
+ * Uses SAVEPOINTs so that calls can be safely nested -- an inner
+ * runInTransaction will create a savepoint inside the outer transaction
+ * instead of trying to open a second BEGIN TRANSACTION (which SQLite
+ * does not support and would cause the outer COMMIT to fire too early).
  */
 export async function runInTransaction<T>(
   db: SQLite.SQLiteDatabase,
   operation: () => Promise<T>
 ): Promise<T> {
+  const savepointName = `sp_${++_savepointCounter}`;
 
   try {
-    await db.execAsync('BEGIN TRANSACTION');
+    await db.execAsync(`SAVEPOINT ${savepointName}`);
 
     const result = await operation();
-    
-    await db.execAsync('COMMIT');
+
+    await db.execAsync(`RELEASE SAVEPOINT ${savepointName}`);
 
     return result;
   } catch (error) {
       __DEV__ && console.error('[ERROR] DatabaseUtils: Transaction failed, rolling back:', error);
     try {
-      await db.execAsync('ROLLBACK');
+      await db.execAsync(`ROLLBACK TO SAVEPOINT ${savepointName}`);
+      // Release the savepoint after rollback to clean up
+      await db.execAsync(`RELEASE SAVEPOINT ${savepointName}`);
 
     } catch (rollbackError) {
       __DEV__ && console.error('[ERROR] DatabaseUtils: Rollback failed:', rollbackError);

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Dimensions, Image, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Animated, Image, ScrollView } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,8 +13,6 @@ type WelcomeScreenNavigationProp = StackNavigationProp<OnboardingStackParamList,
 interface Props {
   navigation: WelcomeScreenNavigationProp;
 }
-
-const { width } = Dimensions.get('window');
 
 export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
@@ -142,10 +140,10 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             ]}
           >
             <PremiumCard style={[
-              styles.featureCard, 
+              styles.featureCard,
               styles.featureCardOverride,
               {
-                                shadowOpacity: Number(shadow1Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
               <View style={styles.featureIconContainer}>
@@ -182,10 +180,10 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             ]}
           >
             <PremiumCard style={[
-              styles.featureCard, 
+              styles.featureCard,
               styles.featureCardOverride,
               {
-                                shadowOpacity: Number(shadow2Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
               <View style={styles.featureIconContainer}>
@@ -222,10 +220,10 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             ]}
           >
             <PremiumCard style={[
-              styles.featureCard, 
+              styles.featureCard,
               styles.featureCardOverride,
               {
-                                shadowOpacity: Number(shadow3Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
               <View style={styles.featureIconContainer}>
@@ -337,9 +335,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.xl,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  featureIcon: {
-    fontSize: 18,
   },
   featureContent: {
     flex: 1,

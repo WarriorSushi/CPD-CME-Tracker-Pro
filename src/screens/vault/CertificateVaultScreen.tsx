@@ -172,7 +172,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
         thumbnailPath = thumbnailResult.thumbnailUri;
 
       } catch (thumbnailError) {
-        console.warn('[WARN] Thumbnail generation failed:', thumbnailError);
+        __DEV__ && console.warn('[WARN] Thumbnail generation failed:', thumbnailError);
       }
 
       // Save certificate to database with thumbnail path
@@ -262,7 +262,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
 
         }
       } catch (thumbnailError) {
-        console.warn('[WARN] Thumbnail generation failed for uploaded file:', thumbnailError);
+        __DEV__ && console.warn('[WARN] Thumbnail generation failed for uploaded file:', thumbnailError);
       }
 
       // Add certificate to database
@@ -329,7 +329,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
                   }
                 }
               } catch (updateError) {
-                console.warn('[WARN] Could not clear certificate references from CME entries:', updateError);
+                __DEV__ && console.warn('[WARN] Could not clear certificate references from CME entries:', updateError);
               }
 
               // Delete from database
@@ -360,7 +360,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
                     await FileSystem.deleteAsync(thumbnailUri);
                   }
                 } catch (thumbnailError) {
-                  console.warn('Warning: Could not delete thumbnail:', thumbnailError);
+                  __DEV__ && console.warn('Warning: Could not delete thumbnail:', thumbnailError);
                   // Continue with deletion even if thumbnail cleanup fails
                 }
               }
@@ -430,9 +430,11 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
     const imageHeight = cardHeight * 0.75; // Slightly more space for image
     
     return (
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[styles.masonryCard, { height: cardHeight }]}
         onPress={() => handleViewCertificate(item)}
+        accessibilityRole="button"
+        accessibilityLabel={`View certificate ${item.fileName.replace(/\.[^/.]+$/, "")}`}
       >
         <PremiumCard style={[styles.masonryContent, { height: cardHeight }]}>
           {/* Certificate Preview */}
@@ -454,12 +456,14 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
             
             {/* Overlay actions */}
             <View style={styles.masonryOverlay}>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.overlayDeleteButton}
                 onPress={(e) => {
                   e.stopPropagation();
                   handleDeleteCertificate(item);
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete certificate ${item.fileName.replace(/\.[^/.]+$/, "")}`}
               >
                 <SvgIcon name="trash" size={20} color="#FFFFFF" />
               </TouchableOpacity>
@@ -516,51 +520,60 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
           <PremiumCard style={[
             styles.prominentAddSection,
             {
-                            shadowOpacity: Number(headerShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.02, 0.08] })),
+                            shadowOpacity: 0.08,
             }
           ]}>
         <View style={styles.addSectionTitleContainer}>
           <Text style={styles.addSectionTitle}>Add Certificate</Text>
         </View>
         <View style={styles.addButtonsRow}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.addButton]}
             onPress={handleCameraPress}
             disabled={isScanning}
+            accessibilityRole="button"
+            accessibilityLabel="Take photo of certificate"
+            accessibilityState={{ disabled: isScanning, busy: isScanning }}
           >
-            <SvgIcon 
-              name="camera" 
-              size={16} 
-              color="#FFFFFF" 
+            <SvgIcon
+              name="camera"
+              size={16}
+              color="#FFFFFF"
               style={styles.addButtonIconSvg}
             />
             <Text style={styles.addButtonText}>Camera</Text>
             {isScanning && <LoadingSpinner size={12} />}
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={[styles.addButton]}
             onPress={handleGalleryPress}
             disabled={isScanning}
+            accessibilityRole="button"
+            accessibilityLabel="Choose certificate from gallery"
+            accessibilityState={{ disabled: isScanning }}
           >
-            <SvgIcon 
-              name="gallery" 
-              size={16} 
-              color="#FFFFFF" 
+            <SvgIcon
+              name="gallery"
+              size={16}
+              color="#FFFFFF"
               style={styles.addButtonIconSvg}
             />
             <Text style={styles.addButtonText}>Gallery</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={[styles.addButton]}
             onPress={handleUploadCertificate}
             disabled={isUploading}
+            accessibilityRole="button"
+            accessibilityLabel="Upload certificate from files"
+            accessibilityState={{ disabled: isUploading, busy: isUploading }}
           >
-            <SvgIcon 
-              name="files" 
-              size={16} 
-              color="#FFFFFF" 
+            <SvgIcon
+              name="files"
+              size={16}
+              color="#FFFFFF"
               style={styles.addButtonIconSvg}
             />
             <Text style={styles.addButtonText}>Files</Text>
@@ -590,7 +603,7 @@ export const CertificateVaultScreen: React.FC<Props> = ({ navigation }) => {
           renderItem={renderCertificate}
           keyExtractor={(item) => item.id.toString()}
           numColumns={2}
-          contentContainerStyle={styles.masonryList}
+          contentContainerStyle={[styles.masonryList, { paddingBottom: insets.bottom + 80 }]}
           showsVerticalScrollIndicator={false}
           initialNumToRender={6}
           maxToRenderPerBatch={4}

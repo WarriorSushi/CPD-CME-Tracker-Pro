@@ -3,12 +3,14 @@ import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native
 import { PremiumCard } from '../common/OnboardingComponents';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
+import { withAlpha } from '../../theme/tokens';
+import { LicenseRenewal } from '../../types';
 
 interface UrgentLicenseWarningsProps {
-  urgentRenewals: any[];
+  urgentRenewals: LicenseRenewal[];
   remindersCardAnim: Animated.Value;
   remindersShadowAnim: Animated.Value;
-  onRenewLicense: (license: any) => void;
+  onRenewLicense: (license: LicenseRenewal) => void;
   onViewAll: () => void;
 }
 
@@ -41,7 +43,7 @@ const UrgentLicenseWarningsComponent: React.FC<UrgentLicenseWarningsProps> = ({
       <PremiumCard style={[
         styles.urgentWarningCard,
         {
-                    shadowOpacity: Number(remindersShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.15] })),
+                    shadowOpacity: 0.15,
         }
       ]}>
         <View style={styles.urgentWarningHeader}>
@@ -95,6 +97,8 @@ const UrgentLicenseWarningsComponent: React.FC<UrgentLicenseWarningsProps> = ({
                 <TouchableOpacity
                   style={styles.urgentLicenseButton}
                   onPress={() => onRenewLicense(license)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Renew ${license.licenseType} license`}
                 >
                   <Text style={styles.urgentLicenseButtonText}>Renew</Text>
                 </TouchableOpacity>
@@ -107,6 +111,8 @@ const UrgentLicenseWarningsComponent: React.FC<UrgentLicenseWarningsProps> = ({
           <TouchableOpacity
             style={styles.viewAllUrgentButton}
             onPress={onViewAll}
+            accessibilityRole="button"
+            accessibilityLabel={`View all ${urgentRenewals.length} expiring licenses`}
           >
             <Text style={styles.viewAllUrgentText}>
               View all {urgentRenewals.length} expiring licenses
@@ -127,7 +133,7 @@ const styles = StyleSheet.create({
     padding: theme.spacing[5], // Primary card padding
     backgroundColor: '#FEF2F2',
     borderWidth: 2,
-    borderColor: theme.colors.error + '40',
+    borderColor: withAlpha(theme.colors.error, '40'),
   },
   urgentWarningHeader: {
     flexDirection: 'row',
@@ -162,7 +168,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderRadius: theme.borderRadius.xl,
     marginBottom: 12,
     borderWidth: 1,
@@ -199,18 +205,20 @@ const styles = StyleSheet.create({
   urgentLicenseStatusText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.colors.white,
   },
   urgentLicenseButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: 'center',
     backgroundColor: theme.colors.primary,
     borderRadius: 8,
   },
   urgentLicenseButtonText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.colors.white,
   },
   viewAllUrgentButton: {
     paddingVertical: 12,

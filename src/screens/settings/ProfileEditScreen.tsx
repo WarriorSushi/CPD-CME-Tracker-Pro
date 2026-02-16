@@ -228,7 +228,7 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
             await FileSystem.deleteAsync(profilePicturePath);
           }
         } catch (error) {
-          console.warn('Could not delete old profile picture:', error);
+          __DEV__ && console.warn('Could not delete old profile picture:', error);
         }
       }
 
@@ -330,7 +330,7 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.profilePictureCard,
               {
-                                shadowOpacity: Number(profileShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.15] })),
+                                shadowOpacity: 0.15,
               }
             ]}>
           <Text style={styles.sectionTitle}>Profile Picture</Text>
@@ -382,7 +382,7 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.profileInfoCard,
               {
-                                shadowOpacity: Number(infoShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.15] })),
+                                shadowOpacity: 0.15,
               }
             ]}>
           <Text style={styles.sectionTitle}>Personal Information</Text>
@@ -452,7 +452,7 @@ export const ProfileEditScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.previewCard,
               {
-                                shadowOpacity: Number(previewShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
           <Text style={styles.sectionTitle}>Preview</Text>

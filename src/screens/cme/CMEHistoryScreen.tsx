@@ -164,6 +164,27 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
     new Date(entry.dateAttended).getFullYear()
   ))].sort((a, b) => b - a);
 
+  const handleDuplicateEntry = (entry: CMEEntry) => {
+    try {
+      // Navigate to AddCME with the entry's data pre-filled via ocrData params
+      // Uses today's date instead of the original, and does NOT copy the certificate
+      (navigation as any).navigate('AddCME', {
+        ocrData: {
+          title: entry.title,
+          provider: entry.provider,
+          date: new Date().toISOString(), // Today's date, not the original
+          credits: entry.creditsEarned,
+          category: entry.category,
+          notes: entry.notes || undefined,
+          // certificatePath intentionally omitted - duplicate is a fresh entry
+        },
+      });
+    } catch (error) {
+      __DEV__ && console.error('[ERROR] Error navigating to duplicate screen:', error);
+      Alert.alert('Error', 'Failed to duplicate entry. Please try again.');
+    }
+  };
+
   const handleEditEntry = (entry: CMEEntry) => {
     try {
 
@@ -275,17 +296,20 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
               (navigation.getParent() as any).navigate('CertificateViewer', { imageUri: item.certificatePath });
             }}
+            accessibilityRole="button"
+            accessibilityLabel={`View certificate for ${item.title}`}
           >
             <Image
               source={{ uri: item.certificatePath }}
               style={styles.certificateThumbnail}
               resizeMode="cover"
+              accessibilityLabel={`Certificate thumbnail for ${item.title}`}
             />
-            <SvgIcon name="document" size={16} color="#FFFFFF" style={styles.certificateIcon} />
+            <SvgIcon name="document" size={16} color={theme.colors.white} style={styles.certificateIcon} />
           </TouchableOpacity>
         )}
 
-        <View style={styles.entryCredits}>
+        <View style={styles.entryCredits} accessibilityLabel={`${item.creditsEarned} ${user?.creditSystem ? getCreditUnit(user.creditSystem) : 'credits'}`}>
           <Text style={styles.creditsValue}>{item.creditsEarned}</Text>
           <Text style={styles.creditsLabel}>{user?.creditSystem ? getCreditUnit(user.creditSystem) : 'Credits'}</Text>
         </View>
@@ -305,8 +329,22 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
             handleEditEntry(item);
           }}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${item.title}`}
         >
           <Text style={styles.editButtonText}>Edit</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionButton, styles.duplicateButton]}
+          onPress={() => {
+            handleDuplicateEntry(item);
+          }}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={`Duplicate ${item.title}`}
+        >
+          <Text style={styles.duplicateButtonText}>Copy</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -316,12 +354,14 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
             handleDeleteEntry(item);
           }}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${item.title}`}
         >
           <Text style={styles.deleteButtonText}>Delete</Text>
         </TouchableOpacity>
       </View>
     </Card>
-  ), [navigation, user, handleEditEntry, handleDeleteEntry]);
+  ), [navigation, user, handleEditEntry, handleDeleteEntry, handleDuplicateEntry]);
 
   const renderYearButton = (year: number) => (
     <TouchableOpacity
@@ -331,6 +371,9 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
         selectedYear === year && styles.yearButtonActive
       ]}
       onPress={() => setSelectedYear(year)}
+      accessibilityRole="button"
+      accessibilityLabel={`Filter by year ${year}`}
+      accessibilityState={{ selected: selectedYear === year }}
     >
       <Text style={[
         styles.yearButtonText,
@@ -364,7 +407,7 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
           <PremiumCard style={[
             styles.controls,
             {
-                            shadowOpacity: Number(searchShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                            shadowOpacity: 0.08,
             }
           ]}>
         {/* 1. Search bar */}
@@ -376,6 +419,8 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
           minLines={1}
           maxLines={2}
           style={styles.searchInput}
+          accessibilityLabel="Search entries"
+          accessibilityHint="Filter entries by title, provider, or category"
         />
         
         {/* 2. Information bar with stats */}
@@ -425,7 +470,7 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
           data={filteredEntries}
           renderItem={renderEntry}
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 80 }]}
           showsVerticalScrollIndicator={false}
           initialNumToRender={5}
           maxToRenderPerBatch={3}
@@ -472,70 +517,6 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing[2],
   },
   
-  // Header
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[4],
-    backgroundColor: theme.colors.primary,
-    borderBottomLeftRadius: theme.spacing[3],
-    borderBottomRightRadius: theme.spacing[3],
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 10,
-  },
-  headerContent: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: theme.typography.fontSize.xl,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.background,
-    marginBottom: 2,
-  },
-  headerSubtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.white + '80',
-    opacity: 0.9,
-  },
-  addButton: {
-    backgroundColor: theme.colors.success,
-    borderRadius: theme.spacing[3],
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[2],
-    shadowColor: theme.colors.success,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  addButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addButtonIcon: {
-    fontSize: 18,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.background,
-    marginRight: theme.spacing[2],
-  },
-  addButtonText: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.background,
-  },
-
   // Controls - More compact
   controls: {
     paddingHorizontal: theme.spacing[4],
@@ -556,10 +537,6 @@ const styles = StyleSheet.create({
   searchInput: {
     // Input styles applied by component
     marginBottom: theme.spacing[2],
-  },
-  searchInputField: {
-    height: 40, // Reduced height from default
-    paddingVertical: theme.spacing[2],
   },
   
   // Stats - More compact
@@ -724,7 +701,9 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing[1],
     borderRadius: theme.borderRadius.base,
     minWidth: 50,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   editButton: {
     backgroundColor: theme.colors.primary,
@@ -732,6 +711,16 @@ const styles = StyleSheet.create({
   editButtonText: {
     fontSize: theme.typography.fontSize.xs,
     color: theme.colors.background,
+    fontWeight: theme.typography.fontWeight.medium,
+  },
+  duplicateButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  duplicateButtonText: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.primary,
     fontWeight: theme.typography.fontWeight.medium,
   },
   deleteButton: {
@@ -813,19 +802,5 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing[1],
     borderWidth: 1,
     borderColor: theme.colors.border.light,
-  },
-  certificateLabel: {
-    fontSize: 10,
-    opacity: 0.7,
-  },
-
-  // Add Entry Button Section (now inside controls)
-  addButtonContainer: {
-    marginTop: theme.spacing[3], // Space from stats card
-    alignItems: 'center', // Center the button
-  },
-  addEntryButton: {
-    width: '70%', // Reduced width to match dashboard style
-    maxWidth: 300, // Maximum width constraint
   },
 });

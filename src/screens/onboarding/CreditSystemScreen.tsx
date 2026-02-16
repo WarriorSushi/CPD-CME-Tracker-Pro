@@ -214,7 +214,7 @@ export const CreditSystemScreen: React.FC<Props> = ({ navigation }) => {
                     styles.optionCard,
                     styles.optionCardOverride,
                     {
-                                            shadowOpacity: Number(shadowAnims[index].interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                            shadowOpacity: 0.08,
                     }
                   ]}
                 >
@@ -330,9 +330,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 6,
-  },
-  headerEmoji: {
-    fontSize: 22,
   },
   title: {
     fontSize: 22,

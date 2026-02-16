@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Card, ProgressIndicator, SvgIcon } from '../../components';
+import { Button, ProgressIndicator, SvgIcon } from '../../components';
 import { FloatingLicenseModal } from '../../components/onboarding/FloatingLicenseModal';
 import { theme } from '../../constants/theme';
 import { tokens } from '../../theme/tokens';
@@ -16,17 +16,14 @@ interface Props {
 
 export const LicenseSetupScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
-  const [skipForNow, setSkipForNow] = useState(false);
   const [showLicenseForm, setShowLicenseForm] = useState(false);
 
   const handleAddLicenses = useCallback(() => {
-
     // Small delay to ensure stable state
     setTimeout(() => {
       setShowLicenseForm(true);
-
     }, 100);
-  }, [showLicenseForm]);
+  }, []);
 
   const handleLicenseModalClose = useCallback(() => {
 
@@ -38,8 +35,6 @@ export const LicenseSetupScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleSkipForNow = () => {
-    setSkipForNow(true);
-    
     navigation.navigate('SetupComplete');
   };
 

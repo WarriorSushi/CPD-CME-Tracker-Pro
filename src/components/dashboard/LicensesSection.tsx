@@ -4,15 +4,16 @@ import { PremiumCard, PremiumButton } from '../common/OnboardingComponents';
 import { SvgIcon } from '../common/SvgIcon';
 import { theme } from '../../constants/theme';
 import { getCreditUnit } from '../../utils/creditTerminology';
+import { LicenseRenewal, User } from '../../types';
 
 interface LicensesSectionProps {
-  licenses: any[];
-  user: any;
+  licenses: LicenseRenewal[];
+  user: User | null;
   licensesCardAnim: Animated.Value;
   licensesShadowAnim: Animated.Value;
   onAddLicense: () => void;
-  onEditLicense: (license: any) => void;
-  onSetReminders: (license: any) => void;
+  onEditLicense: (license: LicenseRenewal) => void;
+  onSetReminders: (license: LicenseRenewal) => void;
 }
 
 const LicensesSectionComponent: React.FC<LicensesSectionProps> = ({
@@ -25,7 +26,7 @@ const LicensesSectionComponent: React.FC<LicensesSectionProps> = ({
   onSetReminders,
 }) => {
   const cardShadowStyle: ViewStyle = {
-        shadowOpacity: Number(licensesShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })) as unknown as number,
+        shadowOpacity: 0.08,
   };
 
   // Helper function to calculate days between dates
@@ -45,7 +46,7 @@ const LicensesSectionComponent: React.FC<LicensesSectionProps> = ({
     return Math.ceil(diffMs / msPerDay);
   };
 
-  const handleSetReminder = (license: any) => {
+  const handleSetReminder = (license: LicenseRenewal) => {
     Alert.alert(
       'Set Reminder',
       `Would you like to set renewal reminders for ${license.licenseType}?\n\nRecommended reminder schedule:\n- 90 days before\n- 60 days before\n- 30 days before\n- 14 days before\n- 7 days before\n- 1 day before`,
@@ -156,6 +157,8 @@ const LicensesSectionComponent: React.FC<LicensesSectionProps> = ({
                   <TouchableOpacity
                     style={styles.licenseActionButton}
                     onPress={() => onEditLicense(license)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${license.licenseType} license`}
                   >
                     <View style={styles.licenseActionContent}>
                       <SvgIcon name="edit" size={14} color={theme.colors.text.primary} />
@@ -166,6 +169,8 @@ const LicensesSectionComponent: React.FC<LicensesSectionProps> = ({
                   <TouchableOpacity
                     style={styles.licenseActionButton}
                     onPress={() => handleSetReminder(license)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Set reminder for ${license.licenseType}`}
                   >
                     <View style={styles.licenseActionContent}>
                       <SvgIcon name="reminder" size={14} color={theme.colors.text.primary} />
@@ -217,7 +222,7 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     padding: theme.spacing[5], // Primary card padding
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -246,7 +251,7 @@ const styles = StyleSheet.create({
   licenseCard: {
     padding: theme.spacing[4], // List item card padding
     marginTop: 12,
-    backgroundColor: '#FAFBFC',
+    backgroundColor: theme.colors.background,
   },
   licenseCardHeader: {
     flexDirection: 'row',
@@ -289,7 +294,7 @@ const styles = StyleSheet.create({
   licenseStatusText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.colors.white,
   },
   licenseCardActions: {
     flexDirection: 'row',
@@ -300,7 +305,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: theme.colors.border.medium,

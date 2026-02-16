@@ -16,6 +16,7 @@ import Slider from '@react-native-community/slider';
 import { StandardHeader, SvgIcon } from '../../components';
 import { AnimatedGradientBackground, PremiumButton, PremiumCard } from '../../components/common/OnboardingComponents';
 import { theme } from '../../constants/theme';
+import { withAlpha } from '../../theme/tokens';
 import { soundManager } from '../../services/sound/SoundManager';
 import { useSound } from '../../hooks/useSound';
 
@@ -222,7 +223,7 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.settingsCard,
               {
-                                shadowOpacity: Number(settingsShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.15] })),
+                                shadowOpacity: 0.15,
               }
             ]}>
               <Text style={styles.cardTitle}>Audio Feedback</Text>
@@ -242,9 +243,9 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
                   value={isEnabled}
                   onValueChange={handleToggleSound}
                   disabled={isLoading}
-                  trackColor={{ 
-                    false: theme.colors.gray.light, 
-                    true: theme.colors.primary + '40' 
+                  trackColor={{
+                    false: theme.colors.gray.light,
+                    true: withAlpha(theme.colors.primary, '40')
                   }}
                   thumbColor={isEnabled ? theme.colors.primary : theme.colors.gray.medium}
                 />
@@ -295,7 +296,7 @@ export const SoundSettingsScreen: React.FC<Props> = ({ navigation }) => {
             <PremiumCard style={[
               styles.testCard,
               {
-                                shadowOpacity: Number(testShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                                shadowOpacity: 0.08,
               }
             ]}>
               <Text style={styles.cardTitle}>Test Sounds</Text>

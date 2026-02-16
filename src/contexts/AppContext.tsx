@@ -163,6 +163,12 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   // Staleness tracking for entries data
   const lastEntriesRefreshRef = useRef<number>(0);
   const ENTRIES_STALENESS_TTL = 60000; // 1 minute
+
+  // Ref to track the latest user value for use inside callbacks (avoids stale closures)
+  const userRef = useRef<User | null>(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
   
   // Clear error function
   const clearError = useCallback(() => {
@@ -268,8 +274,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       setIsLoadingCME(true);
       clearError();
       
-      // Use cached user data if available, avoid duplicate DB call
-      let userData = user || getCachedUserSync();
+      // Use ref to get latest user value (avoids stale closure)
+      let userData = userRef.current || getCachedUserSync();
       if (!userData) {
         userData = await getUserCached(); // Use singleflight cache
       }

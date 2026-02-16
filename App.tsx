@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppNavigator } from './src/navigation';
 import { OnboardingProvider } from './src/contexts/OnboardingContext';
 import { AppProvider } from './src/contexts/AppContext';
-import { OfflineIndicator } from './src/components/common/OfflineIndicator';
+import { ErrorBoundary } from './src/components/common/ErrorBoundary';
 import { globalErrorHandler } from './src/utils/GlobalErrorHandler';
 
 export default function App() {
@@ -15,7 +16,7 @@ export default function App() {
     // Add error logging (optional - for debugging)
     const removeErrorHandler = globalErrorHandler.addErrorHandler((errorInfo) => {
       if (__DEV__) {
-        console.log(`🔍 Error tracked: ${errorInfo.source} - Count: ${errorInfo.count}`);
+        console.log(`Error tracked: ${errorInfo.source} - Count: ${errorInfo.count}`);
       }
     });
 
@@ -23,14 +24,17 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <OnboardingProvider>
-        <AppProvider>
-          <StatusBar style="auto" />
-          <AppNavigator />
-          <OfflineIndicator />
-        </AppProvider>
-      </OnboardingProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ErrorBoundary>
+        <SafeAreaProvider>
+          <OnboardingProvider>
+            <AppProvider>
+              <StatusBar style="auto" />
+              <AppNavigator />
+            </AppProvider>
+          </OnboardingProvider>
+        </SafeAreaProvider>
+      </ErrorBoundary>
+    </GestureHandlerRootView>
   );
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, StyleSheet, ViewStyle, TextStyle, View } from 'react-native';
 import { PressableFX } from './PressableFX';
 import { theme } from '../../constants/theme';
+import { withAlpha } from '../../theme/tokens';
 
 export interface ChipProps {
   label: string;
@@ -74,7 +75,7 @@ const getVariantStyles = (variant: ChipProps['variant']) => {
     },
     selected: {
       container: {
-        backgroundColor: theme.colors.primary + '15', // Light blue background
+        backgroundColor: withAlpha(theme.colors.primary, '15'), // Light blue background
         borderWidth: 1,
         borderColor: theme.colors.primary,
       },
@@ -85,7 +86,7 @@ const getVariantStyles = (variant: ChipProps['variant']) => {
     },
     warning: {
       container: {
-        backgroundColor: theme.colors.warning + '15', // Light warning background
+        backgroundColor: withAlpha(theme.colors.warning, '15'), // Light warning background
         borderWidth: 1,
         borderColor: theme.colors.warning,
       },

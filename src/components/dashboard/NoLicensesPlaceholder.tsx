@@ -33,7 +33,7 @@ export const NoLicensesPlaceholder: React.FC<NoLicensesPlaceholderProps> = ({
       <PremiumCard style={[
         styles.noLicensesCard,
         {
-                    shadowOpacity: Number(licensesShadowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] })),
+                    shadowOpacity: 0.08,
         }
       ]}>
         <View style={styles.noLicensesContent}>

@@ -124,12 +124,12 @@ export function useUnsavedChanges({
               navigation.goBack();
             }
           } catch (error) {
-            console.error('Navigation error:', error);
+            __DEV__ && console.error('Navigation error:', error);
             // Fallback to goBack if dispatch fails
             try {
               navigation.goBack();
             } catch (backError) {
-              console.error('GoBack error:', backError);
+              __DEV__ && console.error('GoBack error:', backError);
             }
           }
         });
@@ -164,7 +164,7 @@ export function useUnsavedChanges({
           try {
             navigation.goBack();
           } catch (error) {
-            console.error('Hardware back navigation error:', error);
+            __DEV__ && console.error('Hardware back navigation error:', error);
           } finally {
             // Reset flag after navigation completes
             setTimeout(() => {

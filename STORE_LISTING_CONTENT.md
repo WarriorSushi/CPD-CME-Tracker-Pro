@@ -20,14 +20,14 @@ CPD & CME Tracker is the comprehensive solution for healthcare professionals to 
 
 **🔐 PRIVACY & SECURITY FIRST**
 • 100% offline operation - your data never leaves your device
-• Encrypted local database for sensitive professional information
+• Secure local-only database for sensitive professional information
 • No internet required - works completely offline
 • No user accounts, tracking, or data collection
 
 **📊 COMPREHENSIVE TRACKING**
 • Detailed CME activity logging with categories
 • Progress tracking with visual indicators
-• Certificate storage with OCR text extraction
+• Certificate storage and management
 • Custom reminders for deadlines and renewals
 • Achievement badges for professional milestones
 
@@ -41,13 +41,13 @@ CPD & CME Tracker is the comprehensive solution for healthcare professionals to 
 **💡 SMART AUTOMATION**
 • Automatic progress calculations
 • Intelligent deadline reminders
-• Certificate scanning and data extraction
+• Certificate upload and storage
 • Visual progress indicators and statistics
 • Haptic feedback for enhanced user experience
 
 **🎯 KEY BENEFITS**
 ✓ Complete offline functionality
-✓ Professional-grade security
+✓ Privacy-first local storage
 ✓ Comprehensive audit trails
 ✓ Multiple export formats
 ✓ License management
@@ -136,7 +136,7 @@ https://tracker.dog/apps/cpd-cme-tracker-privacy-policy/
 
 ### Security Practices
 - Data is encrypted in transit: N/A (no data transmission)
-- Data is encrypted at rest: YES (local database encryption)
+- Data is encrypted at rest: NO (data stored locally on device only)
 - Data can be deleted: YES (user controlled)
 
 ## Store Listing Localization
@@ -169,7 +169,7 @@ https://tracker.dog/apps/cpd-cme-tracker-privacy-policy/
 
 🔐 PRIVACY FIRST
 • 100% offline operation
-• Encrypted local storage
+• Secure local-only storage
 • No data collection
 • Complete user control
 
@@ -207,4 +207,4 @@ Feature Request Response:
 - "The Professional's Choice for CME Tracking"
 - "Privacy-First Medical Education Management"
 - "Offline-First Professional Development"
-- "Medical-Grade Security for Your Professional Records"
+- "Privacy-First Security for Your Professional Records"

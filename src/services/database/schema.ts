@@ -1,6 +1,7 @@
 // Database schema definitions for CME Tracker
 import * as SQLite from 'expo-sqlite';
 import { APP_CONFIG } from '../../constants';
+import { runInTransaction } from '../../utils/DatabaseUtils';
 
 // Database initialization
 export const initializeDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
@@ -20,8 +21,8 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
       SELECT value FROM app_settings WHERE key = 'schema_version' LIMIT 1
     `).catch(() => null);
     
-    const currentVersion = schemaVersion?.value || '0';
-    const latestVersion = '2'; // Increment when schema changes
+    const currentVersion = parseInt(schemaVersion?.value || '0', 10);
+    const latestVersion = 2; // Increment when schema changes
     
     // First, handle users table migration/creation
     const tableExists = await db.getFirstAsync<{ name: string }>(`
@@ -32,15 +33,18 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
       // Schema is up to date, skip migration checks
       return;
     }
-    
+
+    // Wrap all migration work in a transaction to prevent partial migration states.
+    // If any statement fails, the entire migration is rolled back atomically.
+    await runInTransaction(db, async () => {
     if (tableExists) {
       // Check if we need migration (either country column exists or profile columns are missing)
       const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(users)');
       const columnNames = columns.map((col: { name: string }) => col.name);
-      
+
       const countryColumnExists = columnNames.includes('country');
       const profileColumnsExist = columnNames.includes('profile_name') && columnNames.includes('age') && columnNames.includes('profile_picture_path');
-      
+
       // Safe migration: Add missing columns without dropping table
       if (countryColumnExists) {
         // Country column exists - leaving it for backward compatibility
@@ -195,7 +199,7 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
 
     // Create triggers for automatic updated_at timestamps
     await db.execAsync(`
-      CREATE TRIGGER IF NOT EXISTS update_users_timestamp 
+      CREATE TRIGGER IF NOT EXISTS update_users_timestamp
       AFTER UPDATE ON users
       FOR EACH ROW
       BEGIN
@@ -204,7 +208,7 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
     `);
 
     await db.execAsync(`
-      CREATE TRIGGER IF NOT EXISTS update_cme_entries_timestamp 
+      CREATE TRIGGER IF NOT EXISTS update_cme_entries_timestamp
       AFTER UPDATE ON cme_entries
       FOR EACH ROW
       BEGIN
@@ -213,7 +217,7 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
     `);
 
     await db.execAsync(`
-      CREATE TRIGGER IF NOT EXISTS update_license_renewals_timestamp 
+      CREATE TRIGGER IF NOT EXISTS update_license_renewals_timestamp
       AFTER UPDATE ON license_renewals
       FOR EACH ROW
       BEGIN
@@ -222,7 +226,7 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
     `);
 
     await db.execAsync(`
-      CREATE TRIGGER IF NOT EXISTS update_cme_event_reminders_timestamp 
+      CREATE TRIGGER IF NOT EXISTS update_cme_event_reminders_timestamp
       AFTER UPDATE ON cme_event_reminders
       FOR EACH ROW
       BEGIN
@@ -231,7 +235,7 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
     `);
 
     await db.execAsync(`
-      CREATE TRIGGER IF NOT EXISTS update_app_settings_timestamp 
+      CREATE TRIGGER IF NOT EXISTS update_app_settings_timestamp
       AFTER UPDATE ON app_settings
       FOR EACH ROW
       BEGIN
@@ -257,9 +261,10 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
     if (currentVersion < latestVersion) {
       await db.runAsync(
         'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
-        ['schema_version', latestVersion.toString()]
+        ['schema_version', String(latestVersion)]
       );
     }
+    }); // end runInTransaction
 
   } catch (error) {
       __DEV__ && console.error('[ERROR] createTables: Error creating database tables:', error);
@@ -275,6 +280,8 @@ export const migrateDatabase = async (
 ): Promise<void> => {
 
   try {
+    // Wrap all migration steps in a transaction to prevent partial migration states.
+    await runInTransaction(db, async () => {
     // Migration from version 0 to 1 - initial setup
     if (currentVersion < 1 && targetVersion >= 1) {
 
@@ -283,7 +290,7 @@ export const migrateDatabase = async (
       const hasRequirementPeriod = tableInfo.some((col: { name: string }) => col.name === 'requirement_period');
       const hasCycleStartDate = tableInfo.some((col: { name: string }) => col.name === 'cycle_start_date');
       const hasCycleEndDate = tableInfo.some((col: { name: string }) => col.name === 'cycle_end_date');
-      
+
       if (tableInfo.length > 0) {
         // Table exists, add missing columns
         if (!hasRequirementPeriod) {
@@ -333,7 +340,7 @@ export const migrateDatabase = async (
 
       // Create trigger for automatic updated_at timestamp
       await db.execAsync(`
-        CREATE TRIGGER IF NOT EXISTS update_cme_event_reminders_timestamp 
+        CREATE TRIGGER IF NOT EXISTS update_cme_event_reminders_timestamp
         AFTER UPDATE ON cme_event_reminders
         FOR EACH ROW
         BEGIN
@@ -342,6 +349,7 @@ export const migrateDatabase = async (
       `);
 
     }
+    }); // end runInTransaction
   } catch (error) {
       __DEV__ && console.error('[ERROR] Migration failed:', error);
     throw error;
@@ -383,8 +391,12 @@ export const setupDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
 
     if (currentVersion < targetVersion) {
 
-      await migrateDatabase(db, currentVersion, targetVersion);
-      await setDatabaseVersion(db, targetVersion);
+      // Run migration and version update together so the PRAGMA user_version
+      // only advances if the migration completes successfully.
+      await runInTransaction(db, async () => {
+        await migrateDatabase(db, currentVersion, targetVersion);
+        await setDatabaseVersion(db, targetVersion);
+      });
     }
     
     // Always ensure tables exist (safety mechanism)

@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Text, View, StyleSheet, TouchableOpacity, Animated, Easing, Dimensions, Pressable } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator, StackNavigationOptions, TransitionPresets } from '@react-navigation/stack';
@@ -10,6 +10,7 @@ import { MainTabParamList, TabParamList } from '../types/navigation';
 import { SvgIcon } from '../components';
 import { HapticsUtils } from '../utils/HapticsUtils';
 import { useNavigationSounds } from '../hooks/useNavigationSounds';
+import { checkForNewVersion } from '../utils/versionCheck';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -117,7 +118,7 @@ const modalTransition: StackNavigationOptions = {
 };
 
 // Custom Animated Tab Bar Component
-const AnimatedTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigation }) => {
+const AnimatedTabBar: React.FC<BottomTabBarProps & { hasNewVersion?: boolean; onSettingsFocused?: () => void }> = ({ state, descriptors, navigation, hasNewVersion, onSettingsFocused }) => {
   const insets = useSafeAreaInsets();
   const responsive = useResponsiveLayout();
   const translateX = useRef(new Animated.Value(0)).current;
@@ -214,6 +215,9 @@ const AnimatedTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navig
         
         const isFocused = state.index === index;
         
+        const isSettingsTab = route.name === 'Settings';
+        const showBadge = isSettingsTab && hasNewVersion && !isFocused;
+
         const onPress = () => {
           HapticsUtils.light();
           const event = navigation.emit({
@@ -221,9 +225,14 @@ const AnimatedTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navig
             target: route.key,
             canPreventDefault: true,
           });
-          
+
           if (!isFocused && !event.defaultPrevented) {
             navigation.navigate(route.name);
+          }
+
+          // When user taps Settings, clear the badge
+          if (isSettingsTab && onSettingsFocused) {
+            onSettingsFocused();
           }
         };
         
@@ -237,6 +246,9 @@ const AnimatedTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navig
               styles.tabButton,
               pressed && styles.tabButtonPressed
             ]}
+            accessibilityRole="tab"
+            accessibilityLabel={typeof label === 'string' ? label : route.name}
+            accessibilityState={{ selected: isFocused }}
           >
             {({ pressed }) => (
               <Animated.View style={[
@@ -244,15 +256,20 @@ const AnimatedTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navig
                 pressed && { transform: [{ scale: 0.88 }] }
               ]}>
                 {IconComponent && (
-                  <IconComponent
-                    focused={isFocused}
-                    color={isFocused ? '#003087' : '#374151'}
-                    size={isFocused ? 26 : 20}
-                  />
+                  <View>
+                    <IconComponent
+                      focused={isFocused}
+                      color={isFocused ? theme.colors.primary : theme.colors.text.secondary}
+                      size={isFocused ? 26 : 20}
+                    />
+                    {showBadge && (
+                      <View style={styles.badgeDot} />
+                    )}
+                  </View>
                 )}
                 <Text style={[
                   styles.tabLabel,
-                  { color: isFocused ? '#003087' : '#374151' }
+                  { color: isFocused ? theme.colors.primary : theme.colors.text.secondary }
                 ]}>
                   {typeof label === 'string' ? label : ''}
                 </Text>
@@ -267,9 +284,27 @@ const AnimatedTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navig
 
 // Tab Navigator Component
 const TabNavigator: React.FC = () => {
+  const [hasNewVersion, setHasNewVersion] = useState(false);
+
+  useEffect(() => {
+    checkForNewVersion().then(setHasNewVersion);
+  }, []);
+
+  const handleSettingsFocused = useCallback(() => {
+    // Don't call markVersionSeen here -- let the user dismiss it in Settings.
+    // But do hide the badge immediately for a responsive feel.
+    setHasNewVersion(false);
+  }, []);
+
   return (
     <Tab.Navigator
-      tabBar={(props) => <AnimatedTabBar {...props} />}
+      tabBar={(props) => (
+        <AnimatedTabBar
+          {...props}
+          hasNewVersion={hasNewVersion}
+          onSettingsFocused={handleSettingsFocused}
+        />
+      )}
       screenOptions={{
         headerShown: false,
       }}
@@ -341,11 +376,11 @@ const TabNavigator: React.FC = () => {
 const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
+    borderTopColor: theme.colors.border.light,
     elevation: 20,
-    shadowColor: '#000000',
+    shadowColor: theme.colors.black,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -357,7 +392,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     height: 3,
-    backgroundColor: '#003087',
+    backgroundColor: theme.colors.primary,
     borderRadius: 1.5,
     zIndex: 1,
   },
@@ -377,10 +412,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     marginTop: 2,
     marginBottom: 4,
+  },
+  badgeDot: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#ef4444',
+    borderWidth: 1.5,
+    borderColor: theme.colors.surface,
   },
 });
 

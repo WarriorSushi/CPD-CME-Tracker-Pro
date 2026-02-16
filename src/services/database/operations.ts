@@ -141,37 +141,37 @@ export const userOperations = {
           const createPlaceholders = ['1'];
           const createValues: any[] = [];
           
-          if (userData.profession) {
+          if (userData.profession !== undefined) {
             createFields.push('profession');
             createPlaceholders.push('?');
             createValues.push(userData.profession);
           }
-          if (userData.creditSystem) {
+          if (userData.creditSystem !== undefined) {
             createFields.push('credit_system');
             createPlaceholders.push('?');
             createValues.push(userData.creditSystem);
           }
-          if (userData.annualRequirement) {
+          if (userData.annualRequirement !== undefined) {
             createFields.push('annual_requirement');
             createPlaceholders.push('?');
             createValues.push(userData.annualRequirement);
           }
-          if (userData.requirementPeriod) {
+          if (userData.requirementPeriod !== undefined) {
             createFields.push('requirement_period');
             createPlaceholders.push('?');
             createValues.push(userData.requirementPeriod);
           }
-          if (userData.cycleStartDate) {
+          if (userData.cycleStartDate !== undefined) {
             createFields.push('cycle_start_date');
             createPlaceholders.push('?');
             createValues.push(userData.cycleStartDate);
           }
-          if (userData.cycleEndDate) {
+          if (userData.cycleEndDate !== undefined) {
             createFields.push('cycle_end_date');
             createPlaceholders.push('?');
             createValues.push(userData.cycleEndDate);
           }
-          if (hasProfileColumns && userData.profileName) {
+          if (hasProfileColumns && userData.profileName !== undefined) {
             createFields.push('profile_name');
             createPlaceholders.push('?');
             createValues.push(userData.profileName);
@@ -198,28 +198,27 @@ export const userOperations = {
         const fields: string[] = [];
         const values: any[] = [];
         
-        if (userData.profession) {
+        if (userData.profession !== undefined) {
           fields.push('profession = ?');
           values.push(userData.profession);
         }
-        if (userData.creditSystem) {
-
+        if (userData.creditSystem !== undefined) {
           fields.push('credit_system = ?');
           values.push(userData.creditSystem);
         }
-        if (userData.annualRequirement) {
+        if (userData.annualRequirement !== undefined) {
           fields.push('annual_requirement = ?');
           values.push(userData.annualRequirement);
         }
-        if (userData.requirementPeriod) {
+        if (userData.requirementPeriod !== undefined) {
           fields.push('requirement_period = ?');
           values.push(userData.requirementPeriod);
         }
-        if (userData.cycleStartDate) {
+        if (userData.cycleStartDate !== undefined) {
           fields.push('cycle_start_date = ?');
           values.push(userData.cycleStartDate);
         }
-        if (userData.cycleEndDate) {
+        if (userData.cycleEndDate !== undefined) {
           fields.push('cycle_end_date = ?');
           values.push(userData.cycleEndDate);
         }
@@ -479,15 +478,15 @@ export const cmeOperations = {
         const fields = [];
         const values = [];
 
-        if (entry.title) {
+        if (entry.title !== undefined) {
           fields.push('title = ?');
           values.push(entry.title);
         }
-        if (entry.provider) {
+        if (entry.provider !== undefined) {
           fields.push('provider = ?');
           values.push(entry.provider);
         }
-        if (entry.dateAttended) {
+        if (entry.dateAttended !== undefined) {
           fields.push('date_attended = ?');
           values.push(entry.dateAttended);
         }
@@ -495,7 +494,7 @@ export const cmeOperations = {
           fields.push('credits_earned = ?');
           values.push(entry.creditsEarned);
         }
-        if (entry.category) {
+        if (entry.category !== undefined) {
           fields.push('category = ?');
           values.push(entry.category);
         }
@@ -820,11 +819,11 @@ export const licenseOperations = {
       const fields = [];
       const values = [];
       
-      if (license.licenseType) {
+      if (license.licenseType !== undefined) {
         fields.push('license_type = ?');
         values.push(license.licenseType);
       }
-      if (license.issuingAuthority) {
+      if (license.issuingAuthority !== undefined) {
         fields.push('issuing_authority = ?');
         values.push(license.issuingAuthority);
       }
@@ -832,7 +831,7 @@ export const licenseOperations = {
         fields.push('license_number = ?');
         values.push(license.licenseNumber);
       }
-      if (license.expirationDate) {
+      if (license.expirationDate !== undefined) {
         fields.push('expiration_date = ?');
         values.push(license.expirationDate);
       }
@@ -848,7 +847,7 @@ export const licenseOperations = {
         fields.push('completed_credits = ?');
         values.push(license.completedCredits);
       }
-      if (license.status) {
+      if (license.status !== undefined) {
         fields.push('status = ?');
         values.push(license.status);
       }

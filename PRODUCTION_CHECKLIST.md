@@ -48,7 +48,7 @@
 - [ ] **SQLite Encryption** - Implement database encryption at rest
 - [ ] **Certificate Encryption** - Encrypt stored certificate files
 - [ ] **Secure Deletion** - Implement secure data wiping
-- [ ] **Biometric Authentication** - Add optional biometric unlock
+- [ ] **Biometric Authentication** - Add optional biometric unlock (planned for future release; requires expo-local-authentication)
 
 ### Performance Optimization
 - [ ] **Bundle Size** - Optimize and analyze bundle size

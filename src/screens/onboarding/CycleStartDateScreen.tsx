@@ -29,8 +29,6 @@ export const CycleStartDateScreen: React.FC<Props> = ({ navigation }) => {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [customDate, setCustomDate] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [askAboutLicenseSync, setAskAboutLicenseSync] = useState(false);
-  const [licenseSyncSelected, setLicenseSyncSelected] = useState<boolean | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Animation values
@@ -39,38 +37,24 @@ export const CycleStartDateScreen: React.FC<Props> = ({ navigation }) => {
   const progressAnim = useRef(new Animated.Value(0)).current;
   const optionCardsAnim = useRef(QUICK_OPTIONS.map(() => new Animated.Value(0))).current;
   const customCardAnim = useRef(new Animated.Value(0)).current;
-  const syncCardAnim = useRef(new Animated.Value(0)).current;
   const optionShadowAnims = useRef(QUICK_OPTIONS.map(() => new Animated.Value(0))).current;
   const customShadowAnim = useRef(new Animated.Value(0)).current;
 
   const handleQuickSelect = (monthsAgo: number, index: number) => {
     const cycleStartDate = new Date();
     cycleStartDate.setMonth(cycleStartDate.getMonth() + monthsAgo);
-    
+
     setSelectedOption(index);
     setCustomDate(cycleStartDate);
-    
-    // If they selected anything other than "starting today", ask about license sync
-    if (monthsAgo !== 0) {
-      setAskAboutLicenseSync(true);
-    } else {
-      setAskAboutLicenseSync(false);
-    }
   };
 
   const handleCustomDate = () => {
     setSelectedOption(-1);
-    setAskAboutLicenseSync(true);
     // Initialize with a reasonable default
     const defaultDate = new Date(new Date().setFullYear(new Date().getFullYear() - 1));
     setCustomDate(defaultDate);
     // Show picker immediately
     setShowDatePicker(true);
-  };
-
-  const handleDatePickerChange = (selectedDate: Date) => {
-    setCustomDate(selectedDate);
-    setAskAboutLicenseSync(true);
   };
 
   useEffect(() => {
@@ -125,20 +109,6 @@ export const CycleStartDateScreen: React.FC<Props> = ({ navigation }) => {
 
   const isValid = selectedOption !== null || customDate !== null;
 
-  useEffect(() => {
-    // Animate sync card when it becomes visible
-    if (askAboutLicenseSync && isValid) {
-      Animated.spring(syncCardAnim, {
-        toValue: 1,
-        tension: 40,
-        friction: 8,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      syncCardAnim.setValue(0);
-    }
-  }, [askAboutLicenseSync, isValid]);
-
   const handleContinue = async () => {
     if (selectedOption !== null || customDate) {
       const selectedDate = getSelectedDate();
@@ -171,14 +141,6 @@ export const CycleStartDateScreen: React.FC<Props> = ({ navigation }) => {
         setIsLoading(false);
       }
     }
-  };
-
-  const handleLicenseSyncYes = () => {
-    setLicenseSyncSelected(true);
-  };
-
-  const handleLicenseSyncNo = () => {
-    setLicenseSyncSelected(false);
   };
 
   const handleBack = () => {
@@ -444,9 +406,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 6,
-  },
-  headerEmoji: {
-    fontSize: 22,
   },
   title: {
     fontSize: 20,

@@ -277,7 +277,7 @@ export const SvgIcon: React.FC<SvgIconProps> = ({
   const svgSource = iconSources[name];
   
   if (!svgSource) {
-    console.warn(`SvgIcon: Icon "${name}" not found`);
+    __DEV__ && console.warn(`SvgIcon: Icon "${name}" not found`);
     return null;
   }
 

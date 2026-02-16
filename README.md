@@ -28,8 +28,7 @@ CPD/CME Tracker Pro is designed specifically for licensed healthcare professiona
 
 ### 🔒 Security & Privacy
 - **Offline-First**: No data transmission to external servers
-- **Local Encryption**: Secure storage for sensitive professional data
-- **Biometric Authentication**: Optional fingerprint/face unlock
+- **Local Storage**: All professional data stored securely on your device
 - **Data Export**: CSV and PDF export capabilities
 
 ### 🏗️ Professional Design
@@ -158,6 +157,7 @@ npx expo build:ios
 
 ## 📈 Future Roadmap
 
+- [ ] Biometric authentication (fingerprint/face unlock)
 - [ ] Advanced analytics and insights
 - [ ] Multi-device synchronization (optional)
 - [ ] OCR for automatic certificate parsing

@@ -318,9 +318,6 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 8,
   },
-  celebrationEmoji: {
-    fontSize: 28,
-  },
   title: {
     fontSize: 24,
     fontWeight: '700',
@@ -372,9 +369,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  stepEmoji: {
-    fontSize: 16,
   },
   stepTextContent: {
     flex: 1,

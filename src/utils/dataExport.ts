@@ -36,11 +36,11 @@ export const exportCMEToCSV = async (entries: CMEEntry[], user: User): Promise<b
     const rows = entries.map(entry => {
       const title = `"${entry.title.replace(/"/g, '""')}"`;
       const provider = `"${entry.provider.replace(/"/g, '""')}"`;
-      const dateAttended = entry.dateAttended;
+      const dateAttended = `"${entry.dateAttended}"`;
       const creditsEarned = entry.creditsEarned;
-      const category = entry.category;
+      const category = `"${(entry.category || '').replace(/"/g, '""')}"`;
       const notes = `"${(entry.notes || '').replace(/"/g, '""')}"`;
-      const createdDate = new Date(entry.createdAt).toLocaleDateString();
+      const createdDate = `"${new Date(entry.createdAt).toLocaleDateString()}"`;
       
       return `${title},${provider},${dateAttended},${creditsEarned},${category},${notes},${createdDate}`;
     }).join('\n');
@@ -83,11 +83,11 @@ export const exportLicensesToCSV = async (licenses: LicenseRenewal[]): Promise<b
       const licenseType = `"${license.licenseType.replace(/"/g, '""')}"`;
       const issuingAuthority = `"${license.issuingAuthority.replace(/"/g, '""')}"`;
       const licenseNumber = `"${(license.licenseNumber || '').replace(/"/g, '""')}"`;
-      const expirationDate = license.expirationDate;
+      const expirationDate = `"${license.expirationDate}"`;
       const requiredCredits = license.requiredCredits;
       const completedCredits = license.completedCredits;
-      const status = license.status;
-      const createdDate = new Date(license.createdAt).toLocaleDateString();
+      const status = `"${(license.status || '').replace(/"/g, '""')}"`;
+      const createdDate = `"${new Date(license.createdAt).toLocaleDateString()}"`;
       
       return `${licenseType},${issuingAuthority},${licenseNumber},${expirationDate},${requiredCredits},${completedCredits},${status},${createdDate}`;
     }).join('\n');

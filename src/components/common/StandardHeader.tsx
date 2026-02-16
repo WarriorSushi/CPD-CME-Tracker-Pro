@@ -53,7 +53,7 @@ export const StandardHeader: React.FC<StandardHeaderProps> = ({
         translucent={true}
       />
       <LinearGradient
-        colors={['#003087', '#001a4d']} // Current blue to darker blue
+        colors={[theme.colors.primary, theme.colors.primaryDark]} // Primary gradient
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: insets.top + theme.spacing[2] }, style]}
@@ -71,7 +71,7 @@ export const StandardHeader: React.FC<StandardHeaderProps> = ({
               <SvgIcon 
                 name="backicon"
                 size={20}
-                color="#FFFFFF"
+                color={theme.colors.white}
               />
             </TouchableOpacity>
           )}
@@ -80,10 +80,10 @@ export const StandardHeader: React.FC<StandardHeaderProps> = ({
         {/* Center - Title */}
         <View style={[styles.centerSection, titleAlign === 'left' && styles.leftAligned]}>
           <Text style={[
-            styles.headerTitle, 
+            styles.headerTitle,
             titleAlign === 'left' && styles.headerTitleLeft,
             { fontSize: theme.typography.fontSize[titleSize] }
-          ]} numberOfLines={1}>
+          ]} numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
         </View>
@@ -111,6 +111,8 @@ export const StandardHeader: React.FC<StandardHeaderProps> = ({
                 style={styles.rightButtonPrimary}
                 onPress={rightTextPress}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={rightText}
               >
                 <Text style={styles.rightButtonPrimaryText}>{rightText}</Text>
               </TouchableOpacity>
@@ -227,7 +229,7 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.semibold,
   },
   rightButtonPrimary: {
-    backgroundColor: '#007AFF', // iOS blue primary color for contrast
+    backgroundColor: theme.colors.blue, // Blue primary color for contrast
     borderRadius: theme.spacing[2],
     paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[2],
@@ -243,7 +245,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   rightButtonPrimaryText: {
-    color: '#FFFFFF',
+    color: theme.colors.white,
     fontSize: theme.typography.fontSize.sm,
     fontWeight: theme.typography.fontWeight.semibold,
     textAlign: 'center',
