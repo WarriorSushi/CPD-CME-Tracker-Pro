@@ -16,6 +16,7 @@ export {
   licenseOperations,
   settingsOperations,
   userOperations,
+  cycleOperations,
 } from './operations';
 
 // Export database recovery functions

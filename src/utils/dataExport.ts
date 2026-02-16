@@ -215,12 +215,20 @@ export const createBackup = async (
   licenses: LicenseRenewal[]
 ): Promise<boolean> => {
   try {
+    // Import databaseOperations for fetching cycles
+    const { databaseOperations } = await import('../services/database/operations');
+
+    // Fetch tracking cycles
+    const cyclesResult = await databaseOperations.cycles.getCycles();
+    const cycles = cyclesResult.success && cyclesResult.data ? cyclesResult.data : [];
+
     const backupData = {
       version: APP_CONFIG.VERSION,
       exportDate: new Date().toISOString(),
       user,
       cmeEntries: entries,
       licenses,
+      trackingCycles: cycles,
     };
 
     const backupContent = JSON.stringify(backupData, null, 2);

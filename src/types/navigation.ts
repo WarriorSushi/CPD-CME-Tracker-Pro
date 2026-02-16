@@ -43,6 +43,9 @@ export type MainTabParamList = {
   ProfileEdit: undefined;
   NotificationSettings: undefined;
   CMEHistory: undefined;
+  CycleManagement: undefined;
+  AddCycle: { editCycle?: any } | undefined;
+  SoundSettings: undefined;
 };
 
 export type TabParamList = {

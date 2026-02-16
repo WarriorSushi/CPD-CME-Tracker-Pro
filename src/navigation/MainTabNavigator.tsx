@@ -25,6 +25,8 @@ import { AddReminderScreen } from '../screens/dashboard/AddReminderScreen';
 import { CertificateViewerScreen } from '../screens/cme/CertificateViewerScreen';
 import { ProfileEditScreen } from '../screens/settings/ProfileEditScreen';
 import { NotificationSettingsScreen } from '../screens/settings/NotificationSettingsScreen';
+import { CycleManagementScreen } from '../screens/cycles/CycleManagementScreen';
+import { AddCycleScreen } from '../screens/cycles/AddCycleScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createStackNavigator<MainTabParamList>();
@@ -499,6 +501,22 @@ export const MainTabNavigator: React.FC = () => {
         options={{
           headerShown: false,
           ...slideInTransition, // Horizontal slide for settings
+        }}
+      />
+      <Stack.Screen
+        name="CycleManagement"
+        component={CycleManagementScreen}
+        options={{
+          headerShown: false,
+          ...slideInTransition,
+        }}
+      />
+      <Stack.Screen
+        name="AddCycle"
+        component={AddCycleScreen as any}
+        options={{
+          headerShown: false,
+          ...modalTransition,
         }}
       />
     </Stack.Navigator>

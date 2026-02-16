@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppNavigator } from './src/navigation';
 import { OnboardingProvider } from './src/contexts/OnboardingContext';
 import { AppProvider } from './src/contexts/AppContext';
+import { CycleProvider } from './src/contexts/CycleContext';
 import { ErrorBoundary } from './src/components/common/ErrorBoundary';
 import { globalErrorHandler } from './src/utils/GlobalErrorHandler';
 
@@ -29,8 +30,10 @@ export default function App() {
         <SafeAreaProvider>
           <OnboardingProvider>
             <AppProvider>
-              <StatusBar style="auto" />
-              <AppNavigator />
+              <CycleProvider>
+                <StatusBar style="auto" />
+                <AppNavigator />
+              </CycleProvider>
             </AppProvider>
           </OnboardingProvider>
         </SafeAreaProvider>

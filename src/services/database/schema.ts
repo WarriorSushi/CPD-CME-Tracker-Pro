@@ -22,7 +22,7 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
     `).catch(() => null);
     
     const currentVersion = parseInt(schemaVersion?.value || '0', 10);
-    const latestVersion = 2; // Increment when schema changes
+    const latestVersion = 3; // Increment when schema changes
     
     // First, handle users table migration/creation
     const tableExists = await db.getFirstAsync<{ name: string }>(`
@@ -164,6 +164,37 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
       );
     `);
 
+    // Tracking cycles table (multi-cycle feature)
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS tracking_cycles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        required_credits REAL NOT NULL,
+        start_date DATE NOT NULL,
+        end_date DATE NOT NULL,
+        category_filter TEXT,
+        color TEXT DEFAULT '#3B82F6',
+        notes TEXT,
+        is_active INTEGER DEFAULT 1,
+        sort_order INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // Cycle-entry junction table
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS cycle_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cycle_id INTEGER NOT NULL,
+        entry_id INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (cycle_id) REFERENCES tracking_cycles(id) ON DELETE CASCADE,
+        FOREIGN KEY (entry_id) REFERENCES cme_entries(id) ON DELETE CASCADE,
+        UNIQUE(cycle_id, entry_id)
+      );
+    `);
+
     // Create indexes for better performance
     await db.execAsync(`
       CREATE INDEX IF NOT EXISTS idx_cme_entries_date_attended ON cme_entries (date_attended);
@@ -195,6 +226,18 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
 
     await db.execAsync(`
       CREATE INDEX IF NOT EXISTS idx_app_settings_key ON app_settings (key);
+    `);
+
+    await db.execAsync(`
+      CREATE INDEX IF NOT EXISTS idx_tracking_cycles_active ON tracking_cycles (is_active);
+    `);
+
+    await db.execAsync(`
+      CREATE INDEX IF NOT EXISTS idx_cycle_entries_cycle_id ON cycle_entries (cycle_id);
+    `);
+
+    await db.execAsync(`
+      CREATE INDEX IF NOT EXISTS idx_cycle_entries_entry_id ON cycle_entries (entry_id);
     `);
 
     // Create triggers for automatic updated_at timestamps
@@ -243,6 +286,15 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
       END;
     `);
 
+    await db.execAsync(`
+      CREATE TRIGGER IF NOT EXISTS update_tracking_cycles_timestamp
+      AFTER UPDATE ON tracking_cycles
+      FOR EACH ROW
+      BEGIN
+        UPDATE tracking_cycles SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+      END;
+    `);
+
     // Note: User will be created during onboarding flow - no default user needed
 
     // Insert default app settings
@@ -254,7 +306,8 @@ export const createTables = async (db: SQLite.SQLiteDatabase): Promise<void> => 
       ('theme_mode', 'light'),
       ('backup_enabled', 'true'),
       ('auto_scan_enabled', 'true'),
-      ('schema_version', '2');
+      ('multi_cycle_enabled', 'false'),
+      ('schema_version', '3');
     `);
 
     // Update schema version if migrations were performed
@@ -348,6 +401,66 @@ export const migrateDatabase = async (
         END;
       `);
 
+    }
+
+    // Migration from version 2 to 3 - add tracking cycles tables
+    if (currentVersion < 3 && targetVersion >= 3) {
+      // Create tracking_cycles table
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS tracking_cycles (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          required_credits REAL NOT NULL,
+          start_date DATE NOT NULL,
+          end_date DATE NOT NULL,
+          category_filter TEXT,
+          color TEXT DEFAULT '#3B82F6',
+          notes TEXT,
+          is_active INTEGER DEFAULT 1,
+          sort_order INTEGER DEFAULT 0,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      // Create cycle_entries junction table
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS cycle_entries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          cycle_id INTEGER NOT NULL,
+          entry_id INTEGER NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (cycle_id) REFERENCES tracking_cycles(id) ON DELETE CASCADE,
+          FOREIGN KEY (entry_id) REFERENCES cme_entries(id) ON DELETE CASCADE,
+          UNIQUE(cycle_id, entry_id)
+        );
+      `);
+
+      // Indexes
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_tracking_cycles_active ON tracking_cycles (is_active);
+      `);
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_cycle_entries_cycle_id ON cycle_entries (cycle_id);
+      `);
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_cycle_entries_entry_id ON cycle_entries (entry_id);
+      `);
+
+      // Trigger
+      await db.execAsync(`
+        CREATE TRIGGER IF NOT EXISTS update_tracking_cycles_timestamp
+        AFTER UPDATE ON tracking_cycles
+        FOR EACH ROW
+        BEGIN
+          UPDATE tracking_cycles SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+        END;
+      `);
+
+      // Add multi_cycle_enabled setting
+      await db.execAsync(`
+        INSERT OR IGNORE INTO app_settings (key, value) VALUES ('multi_cycle_enabled', 'false');
+      `);
     }
     }); // end runInTransaction
   } catch (error) {

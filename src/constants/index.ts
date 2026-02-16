@@ -8,7 +8,7 @@ import packageJson from '../../package.json';
 export const APP_CONFIG = {
   NAME: 'CPD & CME Tracker',
   VERSION: packageJson.version,
-  DATABASE_VERSION: 2,
+  DATABASE_VERSION: 3,
   DATABASE_NAME: 'cme_tracker.db',
 } as const;
 

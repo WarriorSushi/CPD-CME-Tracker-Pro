@@ -162,6 +162,30 @@ export interface ButtonProps {
   accessibilityHint?: string;
 }
 
+// Tracking cycle types (multi-cycle feature)
+export interface TrackingCycle {
+  id: number;
+  name: string;
+  requiredCredits: number;
+  startDate: string;      // ISO date
+  endDate: string;        // ISO date
+  categoryFilter?: string[]; // null = all categories
+  color: string;          // hex color
+  notes?: string;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CycleProgress {
+  cycle: TrackingCycle;
+  completedCredits: number;
+  percentage: number;
+  daysRemaining: number;
+  status: 'on_track' | 'behind' | 'completed' | 'overdue';
+}
+
 // Export utility types
 export type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 export type RequiredFields<T, K extends keyof T> = T & Required<Pick<T, K>>;

@@ -24,8 +24,10 @@ import { Camera } from 'expo-camera';
 import { Input, LoadingSpinner, DatePicker, StandardHeader, SvgIcon } from '../../components';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { CycleSelector } from '../../components/cycles/CycleSelector';
 import { theme } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
+import { useCycle } from '../../contexts/CycleContext';
 import { MainTabParamList } from '../../types/navigation';
 import { CME_CATEGORIES, FILE_PATHS, SUPPORTED_FILE_TYPES, MAX_FILE_SIZES } from '../../constants';
 import { CMEEntry } from '../../types';
@@ -66,7 +68,8 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const { user, addCMEEntry, updateCMEEntry, refreshCertificates } = useAppContext();
   const { playFormSubmit, playSuccess, playError, playEntryAdd } = useSound();
-  
+  const { multiCycleEnabled, cycles, assignEntryToCycles, getCyclesForEntry } = useCycle();
+
   const editEntry = route.params?.editEntry;
   const ocrData = route.params?.ocrData;
   const isEditing = !!editEntry;
@@ -101,6 +104,7 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [cameraPermission, setCameraPermission] = useState<boolean | null>(null);
   const [isUploadingCertificate, setIsUploadingCertificate] = useState(false);
+  const [selectedCycleIds, setSelectedCycleIds] = useState<number[]>([]);
 
   // Track if form has unsaved changes
   const initialFormData = useRef<FormData>(formData);
@@ -519,6 +523,30 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
     checkCameraPermissions();
   }, []);
 
+  // Initialize cycle selections
+  useEffect(() => {
+    const initializeCycleSelections = async () => {
+      if (!multiCycleEnabled) {
+        setSelectedCycleIds([]);
+        return;
+      }
+
+      if (isEditing && editEntry) {
+        // Load existing cycle assignments for the entry being edited
+        const existingCycleIds = await getCyclesForEntry(editEntry.id);
+        setSelectedCycleIds(existingCycleIds);
+      } else {
+        // For new entries, select all active cycles by default
+        const activeCycleIds = cycles
+          .filter((cycle) => cycle.isActive)
+          .map((cycle) => cycle.id);
+        setSelectedCycleIds(activeCycleIds);
+      }
+    };
+
+    initializeCycleSelections();
+  }, [multiCycleEnabled, cycles, isEditing, editEntry, getCyclesForEntry]);
+
   // Button pressing effect handlers
   const handlePressIn = (buttonType: keyof typeof pressedButtons) => {
     setPressedButtons(prev => ({ ...prev, [buttonType]: true }));
@@ -599,13 +627,40 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
       };
 
       let success = false;
+      let entryId: number | undefined;
 
       if (isEditing) {
-
         success = await updateCMEEntry(editEntry.id, entryData);
+        entryId = editEntry.id;
       } else {
-
+        // For new entries, we need to get the entry ID after creation
         success = await addCMEEntry(entryData);
+
+        // Get the newly created entry's ID by finding the most recent entry
+        // This is a workaround since addCMEEntry doesn't return the ID
+        if (success) {
+          try {
+            const allEntries = await databaseOperations.cme.getAllEntries();
+            if (allEntries.success && allEntries.data && allEntries.data.length > 0) {
+              // The most recent entry should be the one we just created
+              entryId = allEntries.data[0].id;
+            }
+          } catch (error) {
+            __DEV__ && console.error('[ERROR] Failed to get new entry ID:', error);
+          }
+        }
+      }
+
+      // Assign to cycles if multi-cycle is enabled and we have an entry ID
+      if (success && entryId && multiCycleEnabled && selectedCycleIds.length > 0) {
+        try {
+          const cycleResult = await assignEntryToCycles(entryId, selectedCycleIds);
+          if (!cycleResult.success) {
+            __DEV__ && console.warn('[WARN] Failed to assign entry to cycles:', cycleResult.error);
+          }
+        } catch (error) {
+          __DEV__ && console.error('[ERROR] Error assigning entry to cycles:', error);
+        }
       }
 
       if (success) {
@@ -810,6 +865,12 @@ export const AddCMEScreen: React.FC<Props> = ({ navigation, route }) => {
               </Picker>
             </View>
           </View>
+
+          {/* Cycle Selector (only shown if multi-cycle is enabled) */}
+          <CycleSelector
+            selectedCycleIds={selectedCycleIds}
+            onSelectionChange={setSelectedCycleIds}
+          />
 
           {/* Row 4: Notes */}
           <View style={styles.fieldContainer}>

@@ -22,6 +22,7 @@ import { Card, Button, LoadingSpinner, StandardHeader, SvgIcon } from '../../com
 import { theme, withAlpha } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
 import { useOnboardingContext } from '../../contexts/OnboardingContext';
+import { useCycle } from '../../contexts/CycleContext';
 import { LicenseRenewal } from '../../types';
 import { MainTabParamList, TabParamList } from '../../types/navigation';
 import { APP_CONFIG } from '../../constants';
@@ -145,6 +146,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     deleteLicense
   } = useAppContext();
   const { resetOnboarding, resetCompleteApp } = useOnboardingContext();
+  const { multiCycleEnabled, toggleMultiCycle, cycles } = useCycle();
 
   const [refreshing, setRefreshing] = useState(false);
   const [showLicenseForm, setShowLicenseForm] = useState(false);
@@ -881,6 +883,60 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
               value="Disabled"
               comingSoon
             />
+          </Card>
+
+          {/* ── TRACKING CYCLES ──────────────────────────────────── */}
+          <SectionHeader title="Tracking Cycles" />
+          <Card variant="elevated" style={styles.card}>
+            <SettingsRow
+              icon="target"
+              label="Multi-Cycle Tracking"
+              value={multiCycleEnabled
+                ? `${cycles.length} cycle${cycles.length !== 1 ? 's' : ''} active`
+                : 'Track credits against multiple requirements'}
+              rightElement={
+                <Switch
+                  value={multiCycleEnabled}
+                  onValueChange={async (enabled) => {
+                    if (enabled) {
+                      Alert.alert(
+                        'Enable Multi-Cycle Tracking',
+                        'Track credits against multiple requirements like license renewals, board certifications, and hospital privileges.\n\nYour existing annual goal will continue to work alongside custom cycles.',
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'Enable',
+                            onPress: async () => {
+                              await toggleMultiCycle(true);
+                              await playSuccess();
+                            },
+                          },
+                        ]
+                      );
+                    } else {
+                      await toggleMultiCycle(false);
+                    }
+                  }}
+                  trackColor={{ false: theme.colors.gray.light, true: theme.colors.primary }}
+                  thumbColor={theme.colors.white}
+                  accessibilityRole="switch"
+                  accessibilityLabel="Multi-cycle tracking"
+                  accessibilityState={{ checked: multiCycleEnabled }}
+                />
+              }
+            />
+            {multiCycleEnabled && (
+              <>
+                <View style={styles.rowDivider} />
+                <SettingsRow
+                  icon="list"
+                  label="Manage Cycles"
+                  value={`${cycles.length} cycle${cycles.length !== 1 ? 's' : ''} configured`}
+                  onPress={() => (navigation as any).navigate('CycleManagement')}
+                  accessibilityHint="View and manage tracking cycles"
+                />
+              </>
+            )}
           </Card>
 
           {/* ── LICENSE MANAGEMENT ────────────────────────────────── */}

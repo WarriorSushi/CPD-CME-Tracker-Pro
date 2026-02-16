@@ -8,6 +8,7 @@ import { LoadingSpinner, SvgIcon, StandardHeader, LoadingState, ErrorBoundary, B
 import { AnimatedGradientBackground } from '../../components/common/OnboardingComponents';
 import { theme } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
+import { useCycle } from '../../contexts/CycleContext';
 import { MainTabParamList } from '../../types/navigation';
 import { LicenseRenewal } from '../../types';
 import { NotificationService } from '../../services/notifications';
@@ -20,6 +21,7 @@ import { RecentEntriesSection } from '../../components/dashboard/RecentEntriesSe
 import { EventRemindersSection } from '../../components/dashboard/EventRemindersSection';
 import { UrgentLicenseWarnings } from '../../components/dashboard/UrgentLicenseWarnings';
 import { NoLicensesPlaceholder } from '../../components/dashboard/NoLicensesPlaceholder';
+import { CycleSummarySection } from '../../components/dashboard/CycleSummarySection';
 
 // Import helper functions
 import { getGreeting, getUrgentLicenseRenewals, getUpcomingRenewals } from '../../utils/dashboardHelpers';
@@ -96,6 +98,8 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
     clearError,
   } = useAppContext();
 
+  const { multiCycleEnabled, cyclesWithProgress, refreshCycles } = useCycle();
+
   const [refreshing, setRefreshing] = React.useState(false);
   const lastRefreshRef = useRef<number>(0);
   const REFRESH_DEBOUNCE_MS = 5000;
@@ -133,9 +137,9 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await playRefresh();
-    await refreshAllData();
+    await Promise.all([refreshAllData(), refreshCycles()]);
     setRefreshing(false);
-  }, [refreshAllData, playRefresh]);
+  }, [refreshAllData, refreshCycles, playRefresh]);
 
   // Premium entrance animations
   useEffect(() => {
@@ -325,6 +329,12 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
     (navigation.getParent() as any).navigate('AddLicense');
   }, [playButtonTap, navigation]);
 
+  const handleCyclePress = useCallback(async () => {
+    await playButtonTap();
+    // Navigate to settings screen where cycle management is located
+    navigation.navigate('Settings');
+  }, [playButtonTap, navigation]);
+
   // Computed values
   const recentEntries = recentCMEEntries.slice(0, 5);
   const upcomingRenewals = getUpcomingRenewals(licenses).slice(0, 2);
@@ -469,6 +479,16 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
                 />
               </ScrollView>
             </View>
+
+            {/* Tracking Cycles Section */}
+            {multiCycleEnabled && cyclesWithProgress.length > 0 && (
+              <View style={dynamicStyles.sectionContainer as any}>
+                <CycleSummarySection
+                  cycles={cyclesWithProgress}
+                  onCyclePress={handleCyclePress}
+                />
+              </View>
+            )}
 
             {/* Urgent License Warnings */}
             {urgentRenewals.length > 0 && (

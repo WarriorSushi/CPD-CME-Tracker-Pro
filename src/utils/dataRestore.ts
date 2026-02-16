@@ -12,6 +12,7 @@ export interface RestoreSummary {
   entriesSkipped: number;
   licensesImported: number;
   licensesSkipped: number;
+  cyclesImported: number;
   certificatesImported: number;
   settingsUpdated: boolean;
   errors: string[];
@@ -25,6 +26,7 @@ interface BackupData {
   user?: User;
   cmeEntries?: CMEEntry[];
   licenses?: LicenseRenewal[];
+  trackingCycles?: any[];
 }
 
 /**
@@ -195,6 +197,7 @@ async function importBackupData(data: BackupData): Promise<RestoreSummary> {
     entriesSkipped: 0,
     licensesImported: 0,
     licensesSkipped: 0,
+    cyclesImported: 0,
     certificatesImported: 0,
     settingsUpdated: false,
     errors: [],
@@ -311,6 +314,37 @@ async function importBackupData(data: BackupData): Promise<RestoreSummary> {
     }
   }
 
+  // 4. Import tracking cycles
+  if (data.trackingCycles && data.trackingCycles.length > 0) {
+    try {
+      for (const cycle of data.trackingCycles) {
+        try {
+          const result = await databaseOperations.cycles.createCycle({
+            name: cycle.name,
+            requiredCredits: cycle.requiredCredits,
+            startDate: cycle.startDate,
+            endDate: cycle.endDate,
+            categoryFilter: cycle.categoryFilter,
+            color: cycle.color || '#3B82F6',
+            notes: cycle.notes,
+            isActive: cycle.isActive !== false,
+            sortOrder: cycle.sortOrder || 0,
+          });
+
+          if (result.success) {
+            summary.cyclesImported++;
+          } else {
+            summary.errors.push(`Cycle "${cycle.name}": ${result.error || 'Failed to import'}`);
+          }
+        } catch (error) {
+          summary.errors.push(`Cycle "${cycle.name}": ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+    } catch (error) {
+      summary.errors.push(`Tracking Cycles: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
   return summary;
 }
 
@@ -328,6 +362,7 @@ export const restoreFromJSONBackup = async (fileUri: string): Promise<RestoreSum
         entriesSkipped: 0,
         licensesImported: 0,
         licensesSkipped: 0,
+        cyclesImported: 0,
         certificatesImported: 0,
         settingsUpdated: false,
         errors: [validation.message],
@@ -346,6 +381,7 @@ export const restoreFromJSONBackup = async (fileUri: string): Promise<RestoreSum
         entriesSkipped: 0,
         licensesImported: 0,
         licensesSkipped: 0,
+        cyclesImported: 0,
         certificatesImported: 0,
         settingsUpdated: false,
         errors: validationErrors,
@@ -361,6 +397,7 @@ export const restoreFromJSONBackup = async (fileUri: string): Promise<RestoreSum
       entriesSkipped: 0,
       licensesImported: 0,
       licensesSkipped: 0,
+      cyclesImported: 0,
       certificatesImported: 0,
       settingsUpdated: false,
       errors: [error instanceof Error ? error.message : 'Failed to read backup file.'],
@@ -382,6 +419,7 @@ export const restoreFromZIPBackup = async (fileUri: string): Promise<RestoreSumm
         entriesSkipped: 0,
         licensesImported: 0,
         licensesSkipped: 0,
+        cyclesImported: 0,
         certificatesImported: 0,
         settingsUpdated: false,
         errors: [validation.message],
@@ -397,6 +435,7 @@ export const restoreFromZIPBackup = async (fileUri: string): Promise<RestoreSumm
         entriesSkipped: 0,
         licensesImported: 0,
         licensesSkipped: 0,
+        cyclesImported: 0,
         certificatesImported: 0,
         settingsUpdated: false,
         errors: [extractResult.message || 'Failed to extract ZIP backup.'],
@@ -411,6 +450,7 @@ export const restoreFromZIPBackup = async (fileUri: string): Promise<RestoreSumm
         entriesSkipped: 0,
         licensesImported: 0,
         licensesSkipped: 0,
+        cyclesImported: 0,
         certificatesImported: 0,
         settingsUpdated: false,
         errors: validationErrors,
@@ -469,6 +509,7 @@ export const restoreFromZIPBackup = async (fileUri: string): Promise<RestoreSumm
       entriesSkipped: 0,
       licensesImported: 0,
       licensesSkipped: 0,
+      cyclesImported: 0,
       certificatesImported: 0,
       settingsUpdated: false,
       errors: [error instanceof Error ? error.message : 'Failed to read ZIP backup file.'],
@@ -493,6 +534,9 @@ export function formatRestoreSummary(summary: RestoreSummary): string {
   }
   if (summary.licensesSkipped > 0) {
     lines.push(`${summary.licensesSkipped} duplicate ${summary.licensesSkipped === 1 ? 'license' : 'licenses'} skipped`);
+  }
+  if (summary.cyclesImported > 0) {
+    lines.push(`${summary.cyclesImported} tracking ${summary.cyclesImported === 1 ? 'cycle' : 'cycles'} imported`);
   }
   if (summary.certificatesImported > 0) {
     lines.push(`${summary.certificatesImported} ${summary.certificatesImported === 1 ? 'certificate' : 'certificates'} restored`);

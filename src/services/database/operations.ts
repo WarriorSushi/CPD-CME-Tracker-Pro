@@ -1,12 +1,13 @@
 // Database operations for CME Tracker - using true singleton pattern
 import * as SQLite from 'expo-sqlite';
-import { 
-  CMEEntry, 
-  Certificate, 
-  LicenseRenewal, 
+import {
+  CMEEntry,
+  Certificate,
+  LicenseRenewal,
   CMEEventReminder,
+  TrackingCycle,
   User,
-  DatabaseOperationResult 
+  DatabaseOperationResult
 } from '../../types';
 import { dbMutex } from '../../utils/AsyncMutex';
 import { getDatabase, resetDatabaseForAppReset } from './singleton';
@@ -973,6 +974,10 @@ export const settingsOperations = {
 
           await runSafe(db, 'DELETE FROM cme_event_reminders');
 
+          await runSafe(db, 'DELETE FROM cycle_entries');
+
+          await runSafe(db, 'DELETE FROM tracking_cycles');
+
           await runSafe(db, 'DELETE FROM users');
 
           await runSafe(db, 'DELETE FROM app_settings');
@@ -1232,6 +1237,331 @@ export const eventReminderOperations = {
   },
 };
 
+// Tracking cycle operations
+export const cycleOperations = {
+  // Get all cycles (optionally only active ones)
+  getCycles: async (activeOnly: boolean = false): Promise<DatabaseOperationResult<TrackingCycle[]>> => {
+    try {
+      const db = await getDatabase();
+
+      return dbMutex.runDatabaseRead('getCycles', async () => {
+        const whereClause = activeOnly ? 'WHERE is_active = 1' : '';
+        const cycles = await getAllSafe<any>(db, `
+          SELECT
+            id,
+            name,
+            required_credits as requiredCredits,
+            start_date as startDate,
+            end_date as endDate,
+            category_filter as categoryFilter,
+            color,
+            notes,
+            is_active as isActive,
+            sort_order as sortOrder,
+            created_at as createdAt,
+            updated_at as updatedAt
+          FROM tracking_cycles
+          ${whereClause}
+          ORDER BY sort_order ASC, created_at ASC
+        `);
+
+        return {
+          success: true,
+          data: cycles.map((c: any) => ({
+            ...c,
+            isActive: !!c.isActive,
+            categoryFilter: c.categoryFilter ? JSON.parse(c.categoryFilter) : undefined,
+          })),
+        };
+      });
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get cycles',
+      };
+    }
+  },
+
+  // Get cycle by ID
+  getCycleById: async (id: number): Promise<DatabaseOperationResult<TrackingCycle>> => {
+    try {
+      const db = await getDatabase();
+
+      const cycle = await getFirstSafe<any>(db, `
+        SELECT
+          id, name,
+          required_credits as requiredCredits,
+          start_date as startDate,
+          end_date as endDate,
+          category_filter as categoryFilter,
+          color, notes,
+          is_active as isActive,
+          sort_order as sortOrder,
+          created_at as createdAt,
+          updated_at as updatedAt
+        FROM tracking_cycles WHERE id = ?
+      `, [id]);
+
+      if (!cycle) {
+        return { success: false, error: 'Cycle not found' };
+      }
+
+      return {
+        success: true,
+        data: {
+          ...cycle,
+          isActive: !!cycle.isActive,
+          categoryFilter: cycle.categoryFilter ? JSON.parse(cycle.categoryFilter) : undefined,
+        },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get cycle',
+      };
+    }
+  },
+
+  // Create a new cycle
+  createCycle: async (cycle: Omit<TrackingCycle, 'id' | 'createdAt' | 'updatedAt'>): Promise<DatabaseOperationResult<number>> => {
+    return dbMutex.runDatabaseWrite('createCycle', async () => {
+      try {
+        const db = await getDatabase();
+
+        const result = await runSafe(db, `
+          INSERT INTO tracking_cycles (
+            name, required_credits, start_date, end_date,
+            category_filter, color, notes, is_active, sort_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+          cycle.name,
+          cycle.requiredCredits,
+          cycle.startDate,
+          cycle.endDate,
+          cycle.categoryFilter ? JSON.stringify(cycle.categoryFilter) : null,
+          cycle.color || '#3B82F6',
+          cycle.notes || null,
+          cycle.isActive ? 1 : 0,
+          cycle.sortOrder || 0,
+        ]);
+
+        return { success: true, data: result.lastInsertRowId };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'Failed to create cycle',
+        };
+      }
+    });
+  },
+
+  // Update a cycle
+  updateCycle: async (id: number, updates: Partial<TrackingCycle>): Promise<DatabaseOperationResult> => {
+    return dbMutex.runDatabaseWrite('updateCycle', async () => {
+      try {
+        const db = await getDatabase();
+
+        const fields: string[] = [];
+        const values: any[] = [];
+
+        if (updates.name !== undefined) { fields.push('name = ?'); values.push(updates.name); }
+        if (updates.requiredCredits !== undefined) { fields.push('required_credits = ?'); values.push(updates.requiredCredits); }
+        if (updates.startDate !== undefined) { fields.push('start_date = ?'); values.push(updates.startDate); }
+        if (updates.endDate !== undefined) { fields.push('end_date = ?'); values.push(updates.endDate); }
+        if (updates.categoryFilter !== undefined) {
+          fields.push('category_filter = ?');
+          values.push(updates.categoryFilter ? JSON.stringify(updates.categoryFilter) : null);
+        }
+        if (updates.color !== undefined) { fields.push('color = ?'); values.push(updates.color); }
+        if (updates.notes !== undefined) { fields.push('notes = ?'); values.push(updates.notes || null); }
+        if (updates.isActive !== undefined) { fields.push('is_active = ?'); values.push(updates.isActive ? 1 : 0); }
+        if (updates.sortOrder !== undefined) { fields.push('sort_order = ?'); values.push(updates.sortOrder); }
+
+        if (fields.length === 0) return { success: true };
+
+        values.push(id);
+        await runSafe(db, `UPDATE tracking_cycles SET ${fields.join(', ')} WHERE id = ?`, values);
+
+        return { success: true };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'Failed to update cycle',
+        };
+      }
+    });
+  },
+
+  // Delete a cycle (cascade deletes cycle_entries)
+  deleteCycle: async (id: number): Promise<DatabaseOperationResult> => {
+    return dbMutex.runDatabaseWrite('deleteCycle', async () => {
+      try {
+        const db = await getDatabase();
+        await runSafe(db, 'DELETE FROM tracking_cycles WHERE id = ?', [id]);
+        return { success: true };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'Failed to delete cycle',
+        };
+      }
+    });
+  },
+
+  // Assign an entry to specific cycles (replaces existing assignments)
+  assignEntryToCycles: async (entryId: number, cycleIds: number[]): Promise<DatabaseOperationResult> => {
+    return dbMutex.runDatabaseWrite('assignEntryToCycles', async () => {
+      try {
+        const db = await getDatabase();
+
+        await runInTransaction(db, async () => {
+          // Remove existing assignments
+          await runSafe(db, 'DELETE FROM cycle_entries WHERE entry_id = ?', [entryId]);
+
+          // Insert new assignments
+          for (const cycleId of cycleIds) {
+            await runSafe(db, `
+              INSERT OR IGNORE INTO cycle_entries (cycle_id, entry_id) VALUES (?, ?)
+            `, [cycleId, entryId]);
+          }
+        });
+
+        return { success: true };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'Failed to assign entry to cycles',
+        };
+      }
+    });
+  },
+
+  // Get cycle IDs for an entry
+  getCyclesForEntry: async (entryId: number): Promise<DatabaseOperationResult<number[]>> => {
+    try {
+      const db = await getDatabase();
+
+      const rows = await getAllSafe<{ cycle_id: number }>(db,
+        'SELECT cycle_id FROM cycle_entries WHERE entry_id = ?', [entryId]);
+
+      return { success: true, data: rows.map(r => r.cycle_id) };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get cycles for entry',
+      };
+    }
+  },
+
+  // Get entries for a cycle
+  getEntriesForCycle: async (cycleId: number): Promise<DatabaseOperationResult<CMEEntry[]>> => {
+    try {
+      const db = await getDatabase();
+
+      const entries = await getAllSafe<CMEEntry>(db, `
+        SELECT
+          e.id, e.title, e.provider,
+          e.date_attended as dateAttended,
+          e.credits_earned as creditsEarned,
+          e.category, e.notes,
+          e.certificate_path as certificatePath,
+          e.created_at as createdAt,
+          e.updated_at as updatedAt
+        FROM cme_entries e
+        INNER JOIN cycle_entries ce ON ce.entry_id = e.id
+        WHERE ce.cycle_id = ?
+        ORDER BY e.date_attended DESC
+      `, [cycleId]);
+
+      return { success: true, data: entries };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get entries for cycle',
+      };
+    }
+  },
+
+  // Get completed credits for a cycle
+  getCycleProgress: async (cycleId: number): Promise<DatabaseOperationResult<{ completed: number; required: number }>> => {
+    try {
+      const db = await getDatabase();
+
+      // Get cycle info
+      const cycle = await getFirstSafe<{ requiredCredits: number }>(db,
+        'SELECT required_credits as requiredCredits FROM tracking_cycles WHERE id = ?', [cycleId]);
+
+      if (!cycle) return { success: false, error: 'Cycle not found' };
+
+      // Sum credits from assigned entries
+      const result = await getFirstSafe<{ total: number }>(db, `
+        SELECT COALESCE(SUM(e.credits_earned), 0) as total
+        FROM cme_entries e
+        INNER JOIN cycle_entries ce ON ce.entry_id = e.id
+        WHERE ce.cycle_id = ?
+      `, [cycleId]);
+
+      return {
+        success: true,
+        data: {
+          completed: result?.total || 0,
+          required: cycle.requiredCredits,
+        },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get cycle progress',
+      };
+    }
+  },
+
+  // Get all cycles with their progress in one query
+  getAllCyclesWithProgress: async (activeOnly: boolean = true): Promise<DatabaseOperationResult<Array<TrackingCycle & { completedCredits: number }>>> => {
+    try {
+      const db = await getDatabase();
+
+      return dbMutex.runDatabaseRead('getAllCyclesWithProgress', async () => {
+        const whereClause = activeOnly ? 'WHERE tc.is_active = 1' : '';
+        const rows = await getAllSafe<any>(db, `
+          SELECT
+            tc.id, tc.name,
+            tc.required_credits as requiredCredits,
+            tc.start_date as startDate,
+            tc.end_date as endDate,
+            tc.category_filter as categoryFilter,
+            tc.color, tc.notes,
+            tc.is_active as isActive,
+            tc.sort_order as sortOrder,
+            tc.created_at as createdAt,
+            tc.updated_at as updatedAt,
+            COALESCE(SUM(e.credits_earned), 0) as completedCredits
+          FROM tracking_cycles tc
+          LEFT JOIN cycle_entries ce ON ce.cycle_id = tc.id
+          LEFT JOIN cme_entries e ON e.id = ce.entry_id
+          ${whereClause}
+          GROUP BY tc.id
+          ORDER BY tc.sort_order ASC, tc.created_at ASC
+        `);
+
+        return {
+          success: true,
+          data: rows.map((r: any) => ({
+            ...r,
+            isActive: !!r.isActive,
+            categoryFilter: r.categoryFilter ? JSON.parse(r.categoryFilter) : undefined,
+          })),
+        };
+      });
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get cycles with progress',
+      };
+    }
+  },
+};
+
 // Export all operations
 export const databaseOperations = {
   user: userOperations,
@@ -1246,4 +1576,6 @@ export const databaseOperations = {
   eventReminderOperations,
   settings: settingsOperations,
   settingsOperations,
+  cycles: cycleOperations,
+  cycleOperations,
 };

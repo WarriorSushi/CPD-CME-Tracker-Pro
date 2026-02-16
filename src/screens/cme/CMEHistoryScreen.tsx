@@ -8,19 +8,22 @@ import {
   RefreshControl,
   Alert,
   Image,
-  Animated
+  Animated,
+  ScrollView
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { Card, Button, Input, LoadingSpinner, StandardHeader, SvgIcon } from '../../components';
-import { theme } from '../../constants/theme';
+import { theme, withAlpha } from '../../constants/theme';
 import { useAppContext } from '../../contexts/AppContext';
+import { useCycle } from '../../contexts/CycleContext';
 import { CMEStackParamList } from '../../types/navigation';
 import { CMEEntry } from '../../types';
 import { getCreditUnit, getCreditPlural } from '../../utils/creditTerminology';
 import { useSound } from '../../hooks/useSound';
+import { databaseOperations } from '../../services/database';
 
 type CMEHistoryScreenNavigationProp = StackNavigationProp<CMEStackParamList, 'CMEHistory'>;
 
@@ -41,6 +44,7 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
   } = useAppContext();
 
   const { playEntryDelete, playSuccess, playError, playRefresh } = useSound();
+  const { multiCycleEnabled, cycles } = useCycle();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -48,6 +52,8 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
   const [allEntries, setAllEntries] = useState<CMEEntry[]>([]);
   const [isLoadingAll, setIsLoadingAll] = useState(false);
   const [showAllEntries, setShowAllEntries] = useState(false);
+  const [selectedCycleFilter, setSelectedCycleFilter] = useState<number | null>(null);
+  const [cycleFilteredEntries, setCycleFilteredEntries] = useState<CMEEntry[]>([]);
 
   const lastRefreshRef = useRef<number>(0);
   const REFRESH_DEBOUNCE_MS = 3000; // Debounce CME data refresh to 3 seconds
@@ -121,8 +127,34 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
     }
   }, [loadAllCMEEntries, isLoadingAll]);
 
-  // Use appropriate entries based on whether we've loaded all
-  const entriesToFilter = showAllEntries ? allEntries : recentCMEEntries;
+  // Handle cycle filter changes
+  const handleCycleFilterChange = async (cycleId: number | null) => {
+    setSelectedCycleFilter(cycleId);
+
+    if (cycleId === null) {
+      // "All" is selected - clear cycle filter
+      setCycleFilteredEntries([]);
+    } else {
+      // Fetch entries for the selected cycle
+      try {
+        const result = await databaseOperations.cycles.getEntriesForCycle(cycleId);
+        if (result.success && result.data) {
+          setCycleFilteredEntries(result.data);
+        } else {
+          __DEV__ && console.error('Failed to fetch cycle entries:', result.error);
+          setCycleFilteredEntries([]);
+        }
+      } catch (error) {
+        __DEV__ && console.error('Error fetching cycle entries:', error);
+        setCycleFilteredEntries([]);
+      }
+    }
+  };
+
+  // Use appropriate entries based on cycle filter and whether we've loaded all
+  const entriesToFilter = selectedCycleFilter !== null
+    ? cycleFilteredEntries
+    : (showAllEntries ? allEntries : recentCMEEntries);
 
   // DATABASE already sorts entries by date_attended DESC (newest first)
 
@@ -413,6 +445,66 @@ export const CMEHistoryScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             )}
 
+            {/* Cycle Filter Pills - only shown when multi-cycle is enabled */}
+            {multiCycleEnabled && cycles.length > 0 && (
+              <View style={styles.cycleFilter}>
+                <Text style={styles.cycleFilterLabel}>Cycle:</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.cycleScrollContent}
+                >
+                  {/* "All" pill */}
+                  <TouchableOpacity
+                    style={[
+                      styles.cyclePill,
+                      selectedCycleFilter === null && styles.cyclePillActive,
+                    ]}
+                    onPress={() => handleCycleFilterChange(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Show all cycles"
+                    accessibilityState={{ selected: selectedCycleFilter === null }}
+                  >
+                    <Text
+                      style={[
+                        styles.cyclePillText,
+                        selectedCycleFilter === null && styles.cyclePillTextActive,
+                      ]}
+                    >
+                      All
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Cycle pills */}
+                  {cycles.map((cycle) => (
+                    <TouchableOpacity
+                      key={cycle.id}
+                      style={[
+                        styles.cyclePill,
+                        selectedCycleFilter === cycle.id && styles.cyclePillActive,
+                      ]}
+                      onPress={() => handleCycleFilterChange(cycle.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Filter by ${cycle.name}`}
+                      accessibilityState={{ selected: selectedCycleFilter === cycle.id }}
+                    >
+                      <View
+                        style={[styles.cycleDot, { backgroundColor: cycle.color }]}
+                      />
+                      <Text
+                        style={[
+                          styles.cyclePillText,
+                          selectedCycleFilter === cycle.id && styles.cyclePillTextActive,
+                        ]}
+                      >
+                        {cycle.name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
             {/* 2. Stats bar */}
             <View style={styles.statsCard}>
               <View style={styles.statsRow}>
@@ -584,6 +676,50 @@ const styles = StyleSheet.create({
   },
   yearButtonTextActive: {
     color: '#FFFFFF',
+  },
+
+  // Cycle Filter
+  cycleFilter: {
+    marginTop: theme.spacing[2],
+  },
+  cycleFilterLabel: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.text.primary,
+    marginBottom: theme.spacing[2],
+  },
+  cycleScrollContent: {
+    paddingRight: theme.spacing[4],
+  },
+  cyclePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.gray.light,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    marginRight: theme.spacing[2],
+    minHeight: 32,
+  },
+  cyclePillActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  cyclePillText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    fontWeight: theme.typography.fontWeight.medium,
+  },
+  cyclePillTextActive: {
+    color: '#FFFFFF',
+  },
+  cycleDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: theme.spacing[1],
   },
 
   // Loading
