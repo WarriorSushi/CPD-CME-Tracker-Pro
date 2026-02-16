@@ -8,10 +8,7 @@ export type RootStackParamList = {
 
 export type OnboardingStackParamList = {
   Welcome: undefined;
-  Features: undefined;
-  Privacy: undefined;
   Profession: undefined;
-  Country: undefined;
   CreditSystem: undefined;
   AnnualTarget: undefined;
   CycleStartDate: undefined;
@@ -45,7 +42,6 @@ export type MainTabParamList = {
   CMEHistory: undefined;
   CycleManagement: undefined;
   AddCycle: { editCycle?: any } | undefined;
-  SoundSettings: undefined;
 };
 
 export type TabParamList = {
@@ -57,7 +53,6 @@ export type TabParamList = {
 
 export type CMEStackParamList = {
   CMEHistory: undefined;
-  CMEDetails: { entryId: number };
   AddCME: {
     editEntry?: CMEEntry;
     ocrData?: {
@@ -70,18 +65,4 @@ export type CMEStackParamList = {
       certificatePath?: string;
     };
   };
-};
-
-export type VaultStackParamList = {
-  CertificateVault: undefined;
-  CertificateScanner: undefined;
-  CertificateDetails: { certificateId: number };
-};
-
-export type SettingsStackParamList = {
-  Settings: undefined;
-  AddLicense: undefined;
-  LicenseManagement: undefined;
-  DataExport: undefined;
-  About: undefined;
 };
